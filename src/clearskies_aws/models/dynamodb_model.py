@@ -19,7 +19,7 @@ class DynamodbModel(clearskies.Model):
 
     backend = dynamodb_backend.DynamodbBackend()
 
-    _query: DynamodbQuery | None = None
+    _query: DynamodbQuery | None = None  # ty: ignore[invalid-mutable-override]
 
     def query_with_index(self, index_name: str, consistent_read: bool | None = None, check_query=True):
         """
