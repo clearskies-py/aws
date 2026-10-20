@@ -8,6 +8,7 @@ readme = "./README.md"
 authors = [{name = "tnijboer"}, {name = "Conor Mancone", email = "cmancone@gmail.com"}]
 requires-python = '>=3.11,<4.0'
 dependencies = [
+    "certifi>=2026.10.19",
     "awslambdaric>=3.1.1",
     'boto3 (>=1.26.148,<2.0.0)',
     'clear-skies (>=2.0.42,<3.0.0)',
