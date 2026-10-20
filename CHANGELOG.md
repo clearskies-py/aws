@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.4] - 2026-10-20
+
+### Added
+- Add missing docstrings for docs build
+
+### Changed
+- Update dependencies and require certifi 2026.10.19
+- Update dependencies
+
+### Fixed
+- Make ty pass on all supported Python versions
+- Resolve ty diagnostics in sqs_retry and base client
+- Export SimpleBodyRouting from endpoints package
+
 ## [2.1.3] - 2026-10-13
 
 ### Added
@@ -12,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add missing docstrings
 
 ### Changed
+- Bump version to v2.1.3 by @github-actions[bot]
 - Update dependencies
 
 ### Fixed
@@ -262,6 +277,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## New Contributors
 * @github-actions[bot] made their first contribution
+[2.1.4]: https://github.com/clearskies-py/aws/compare/v2.1.3..v2.1.4
 [2.1.3]: https://github.com/clearskies-py/aws/compare/v2.1.2..v2.1.3
 [2.1.2]: https://github.com/clearskies-py/aws/compare/v2.1.1..v2.1.2
 [2.1.1]: https://github.com/clearskies-py/aws/compare/v2.1.0..v2.1.1
