@@ -122,3 +122,24 @@ class ParameterStoreTest(unittest.TestCase):
         for call in ssm.put_parameter.call_args_list:
             self.assertEqual(call.kwargs["KeyId"], "alias/example")
             self.assertEqual(call.kwargs["Type"], "SecureString")
+
+    def test_list_secrets_reads_every_page(self):
+        paginator = SimpleNamespace(
+            paginate=MagicMock(return_value=[{"Parameters": [{"Name": "/a/1"}]}, {"Parameters": [{"Name": "/a/2"}]}])
+        )
+        ssm = SimpleNamespace(get_paginator=MagicMock(return_value=paginator))
+        boto3 = SimpleNamespace(client=MagicMock(return_value=ssm))
+        result = {}
+
+        def list_secrets(parameter_store: ParameterStore):
+            result["names"] = parameter_store.list_secrets("/a")
+            return {}
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(list_secrets),
+            classes=[ParameterStore],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        context()
+        self.assertEqual(["/a/1", "/a/2"], result["names"])
+        paginator.paginate.assert_called_once_with(Path="/a", Recursive=False)
