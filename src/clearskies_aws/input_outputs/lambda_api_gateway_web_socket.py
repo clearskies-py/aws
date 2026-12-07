@@ -35,7 +35,7 @@ class LambdaApiGatewayWebSocket(lambda_input_output.LambdaInputOutput):
         # These will only be available, at monst, during the on-connect step
         self.query_parameters = event.get("queryStringParameters") or {}
         headers_dict = {}
-        for key, value in event.get("headers", {}).items():
+        for key, value in (event.get("headers") or {}).items():
             headers_dict[key.lower()] = str(value)
         self.request_headers = Headers(headers_dict)
 
