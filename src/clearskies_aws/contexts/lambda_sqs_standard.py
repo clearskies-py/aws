@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from awslambdaric.lambda_context import LambdaContext
@@ -11,6 +12,8 @@ from clearskies_aws.exceptions import (
     SqsRetryException,
 )
 from clearskies_aws.input_outputs import LambdaSqsStandard as LambdaSqsStandardInputOutput
+
+logger = logging.getLogger(__name__)
 
 
 class LambdaSqsStandard(Context):
@@ -209,16 +212,16 @@ class LambdaSqsStandard(Context):
                     )
                 )
             except SqsRetryException as e:
-                # Handle automatic retry with visibility timeout extension
-                result = self._handle_retry_exception(record, e)
-                if result.get("action") == "send_to_dlq":
-                    item_failures.append({"itemIdentifier": record["messageId"]})
-                # If visibility was extended, don't mark as failure
+                # Extend the visibility timeout, then report the message as failed: Lambda deletes every
+                # message that is not in batchItemFailures, so leaving it out would drop the retry.
+                self._handle_retry_exception(record, e)
+                item_failures.append({"itemIdentifier": record["messageId"]})
             except (SqsPermanentErrorException, MaxRetriesExceeded):
                 # Permanent failure or max retries - send to DLQ
                 item_failures.append({"itemIdentifier": record["messageId"]})
-            except Exception as e:
+            except Exception:
                 # Unknown exception - standard failure handling (will retry based on SQS config)
+                logger.exception(f"Failed to process SQS message {record.get('messageId')}")
                 item_failures.append({"itemIdentifier": record["messageId"]})
 
         if item_failures:
@@ -262,7 +265,8 @@ class LambdaSqsStandard(Context):
             )
             return {"action": "visibility_extended", "delay": delay, "receive_count": receive_count}
         except Exception as e:
-            # If we can't extend visibility, mark for DLQ
+            # The message is still reported as failed, so SQS retries it after the queue's own visibility timeout
+            logger.exception(f"Failed to extend the visibility timeout of SQS message {record.get('messageId')}")
             return {"action": "send_to_dlq", "reason": f"Failed to extend visibility: {str(e)}"}
 
     @staticmethod
