@@ -119,3 +119,26 @@ class SESTest(unittest.TestCase):
                 ),
             ]
         )
+
+    def test_destinations_are_not_shared_between_actions(self):
+        first = SES(sender="test@example.com", to="alice@example.com", cc="boss@example.com", subject="s", message="m")
+        second = SES(sender="test@example.com", to="bob@example.com", subject="s", message="m")
+
+        self.assertEqual({"to": ["alice@example.com"], "cc": ["boss@example.com"], "bcc": []}, first.destinations)
+        self.assertEqual({"to": ["bob@example.com"], "cc": [], "bcc": []}, second.destinations)
+
+    def test_when_false_skips_sending(self):
+        ses = SES(
+            sender="test@example.com",
+            to="jane@example.com",
+            subject="welcome!",
+            message="hi",
+            when=lambda model: False,
+            client=MockSesClient(self.ses_boto_client),
+        )
+        ses.di = MagicMock()
+        ses.di.call_function = lambda func, **kwargs: func(kwargs.get("model"))
+
+        ses(MagicMock())
+
+        self.ses_boto_client.send_email.assert_not_called()
