@@ -21,6 +21,7 @@ from clearskies_aws.actions.assume_role import AssumeRole as AssumeRoleAction
 from clearskies_aws.backends import backend
 from clearskies_aws.cursors import Dynamodb as DynamodbCursor
 from clearskies_aws.di import inject
+from clearskies_aws.query import DynamodbQuery
 
 
 class DynamodbBackend(CursorBackend, backend.Backend):
@@ -139,6 +140,9 @@ class DynamodbBackend(CursorBackend, backend.Backend):
     """
     indexed_columns = configs.StringList()
 
+    # PartiQL has no COUNT(*), so the total number of records is unknown
+    can_count = False
+
     dynamodb = inject.DynamodbClient()
 
     def __init__(
@@ -146,7 +150,7 @@ class DynamodbBackend(CursorBackend, backend.Backend):
         aws_region: str = "",
         assume_role: AssumeRoleAction | list[AssumeRoleAction] = [],
         client_injection_name: str = "",
-        indexed_columns: list[str] = [],
+        indexed_columns: list[str] | None = None,
         can_create: bool | None = True,
         can_update: bool | None = True,
         can_delete: bool | None = True,
@@ -157,6 +161,8 @@ class DynamodbBackend(CursorBackend, backend.Backend):
         self.aws_region = aws_region
         self.client_injection_name = client_injection_name
         self.assume_role = assume_role
+        if indexed_columns is not None:
+            self.indexed_columns = indexed_columns
         super().__init__(
             can_create=can_create,
             can_update=can_update,
@@ -179,11 +185,9 @@ class DynamodbBackend(CursorBackend, backend.Backend):
 
     def records(self, query: Query) -> RecordsQueryResult:
         sql, parameters = self.as_sql(query)
-        ### RIGHT HERE!!! I need to pull back the records and the pagination data from the cursor
         self.cursor.execute(sql, parameters)
         records = [row for row in self.cursor]
         next_page_data = None
-        limit = query.limit
         if self.cursor.next_token:
             next_page_data = {"next_token": self.cursor.next_token}
         return RecordsQueryResult(records=records, next_page_data=next_page_data)
@@ -328,7 +332,11 @@ class DynamodbBackend(CursorBackend, backend.Backend):
 
         # and now query again to fetch the updated record.
         records_response = self.records(
-            Query(model.__class__, conditions=[ParsedCondition(model.id_column_name, "=", [str(id)])])
+            DynamodbQuery(
+                model.__class__,
+                conditions=[ParsedCondition(model.id_column_name, "=", [str(id)])],
+                consistent_read=True,
+            )
         )
         records = records_response.data
         return RecordQueryResult(record=records[0])
@@ -353,7 +361,11 @@ class DynamodbBackend(CursorBackend, backend.Backend):
             raise ValueError("I can't figure out what the id is for a newly created record :(")
 
         records_response = self.records(
-            Query(model.__class__, conditions=[ParsedCondition(model.id_column_name, "=", [new_id])])
+            DynamodbQuery(
+                model.__class__,
+                conditions=[ParsedCondition(model.id_column_name, "=", [new_id])],
+                consistent_read=True,
+            )
         )
         records = records_response.data
         return RecordQueryResult(record=records[0])
@@ -389,7 +401,7 @@ class DynamodbBackend(CursorBackend, backend.Backend):
             json.loads(base64.urlsafe_b64decode(kwargs["next_token"]))
         except:
             key_name = case_mapping("next_token")
-            return "The provided '{key_name}' appears to be invalid."
+            return f"The provided '{key_name}' appears to be invalid."
         return ""
 
     def allowed_pagination_keys(self) -> list[str]:

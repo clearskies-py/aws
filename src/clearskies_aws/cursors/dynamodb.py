@@ -96,7 +96,9 @@ class Dynamodb(Cursor):
                 typed_value_dict = cast(dict[str, Any], typed_value)
                 first_key = list(typed_value_dict.keys())[0]
                 if first_key == "N":
-                    mapped[name] = int(typed_value_dict[first_key])
+                    number = typed_value_dict[first_key]
+                    # float, not Decimal: as_partiql_parameter() writes floats back as numbers
+                    mapped[name] = float(number) if any(char in number for char in ".eE") else int(number)
                 elif first_key == "NULL":
                     if typed_value_dict[first_key]:
                         mapped[name] = None
@@ -109,8 +111,9 @@ class Dynamodb(Cursor):
         return iter([*self.records])
 
     def as_partiql_parameter(self, value: Any) -> dict[str, Any]:
-        if isinstance(value, int) or isinstance(value, float):
-            return {"N": str(value)}
+        # bool first: bool is a subclass of int
         if isinstance(value, bool):
             return {"BOOL": value}
+        if isinstance(value, int) or isinstance(value, float):
+            return {"N": str(value)}
         return {"S": str(value)}
