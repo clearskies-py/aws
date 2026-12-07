@@ -24,7 +24,7 @@ class LambdaAlb(lambda_input_output.LambdaInputOutput):
 
         # Extract headers (ALB only has single value headers)
         headers_dict = {}
-        for key, value in event.get("headers", {}).items():
+        for key, value in (event.get("headers") or {}).items():
             headers_dict[key.lower()] = str(value)
 
         self.request_headers = Headers(headers_dict)
