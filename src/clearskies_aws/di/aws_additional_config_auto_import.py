@@ -70,8 +70,8 @@ class AwsAdditionalConfigAutoImport(AdditionalConfigAutoImport):
         """
         Provide the SQS retry helper for dependency injection.
 
-        The helper is configured via context_specifics (queue_url, receipt_handle, receive_count)
-        which are injected from the LambdaSqsStandard context at runtime.
+        The helper reads the receive count of the message being processed from the current input_output
+        (LambdaSqsStandard), and retry_later() raises an SqsRetryException that the context handles.
         """
         from clearskies_aws.helpers.sqs_retry import SqsRetry
 
