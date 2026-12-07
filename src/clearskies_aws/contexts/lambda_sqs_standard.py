@@ -174,7 +174,7 @@ class LambdaSqsStandard(Context):
         super().__init__(endpoint, **kwargs)
         self.max_retries = max_retries
 
-    def __call__(  # ty: ignore[invalid-method-override]
+    def __call__(  # ty: ignore[incompatible-method-override]
         self, event: dict[str, Any], context: LambdaContext | dict[str, Any], url: str = "", request_method: str = ""
     ) -> dict[str, Any]:
         """

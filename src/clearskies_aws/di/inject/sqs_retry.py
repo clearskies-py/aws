@@ -60,6 +60,6 @@ class SqsRetry(ByName):
 
     def __get__(self, instance, parent) -> SqsRetryHelper:
         if instance is None:
-            return self  # ty:ignore[invalid-return-type]
+            return self  # ty:ignore[invalid-explicit-return]
 
         return super().__get__(instance, parent)

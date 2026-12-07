@@ -78,5 +78,5 @@ class LambdaApiGateway(Context):
     ```
     """
 
-    def __call__(self, event: dict[str, Any], context: LambdaContext | dict[str, Any]) -> dict[str, Any]:  # ty: ignore[invalid-method-override]
+    def __call__(self, event: dict[str, Any], context: LambdaContext | dict[str, Any]) -> dict[str, Any]:  # ty: ignore[incompatible-method-override]
         return self.execute_application(LambdaApiGatewayInputOutput(event, context))

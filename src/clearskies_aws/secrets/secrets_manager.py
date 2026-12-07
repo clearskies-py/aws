@@ -60,7 +60,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         )
         return self.secrets_manager
 
-    def create(self, secret_id: str, value: Any, kms_key_id: str | None = None) -> bool:  # ty:ignore[invalid-method-override]
+    def create(self, secret_id: str, value: Any, kms_key_id: str | None = None) -> bool:  # ty:ignore[lost-keyword-for-regular-parameter]
         """
         Create a new secret in Secrets Manager.
 
@@ -85,7 +85,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         refresh: bool = False,
         json_path: str | None = None,
         kind: str | None = None,
-    ) -> Any:  # ty:ignore[invalid-method-override]
+    ) -> Any:  # ty:ignore[incompatible-method-override]
         """
         Retrieve a secret value from Secrets Manager.
 
@@ -138,7 +138,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         )
         return results["SecretList"]
 
-    def update(self, secret_id: str, value: str, kms_key_id: str | None = None) -> bool:  # ty:ignore[invalid-method-override]
+    def update(self, secret_id: str, value: str, kms_key_id: str | None = None) -> bool:  # ty:ignore[incompatible-method-override]
         """
         Update an existing secret's value.
 
@@ -156,7 +156,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         result = self.boto3_client.update_secret(**calling_parameters)
         return bool(result.get("ARN"))
 
-    def upsert(self, secret_id: str, value: str, kms_key_id: str | None = None) -> bool:  # ty:ignore[invalid-method-override]
+    def upsert(self, secret_id: str, value: str, kms_key_id: str | None = None) -> bool:  # ty:ignore[incompatible-method-override]
         """
         Create or update a secret value.
 
@@ -174,7 +174,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         result = self.boto3_client.put_secret_value(**calling_parameters)
         return bool(result.get("ARN"))
 
-    def delete(self, secret_id: str, force_delete: bool = False) -> bool:  # ty:ignore[invalid-method-override]
+    def delete(self, secret_id: str, force_delete: bool = False) -> bool:  # ty:ignore[lost-keyword-for-regular-parameter]
         """
         Delete a secret from Secrets Manager.
 
@@ -194,7 +194,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
                 return False
             raise e
 
-    def list_sub_folders(self, path: str, value: str) -> list[str]:  # ty:ignore[invalid-method-override]
+    def list_sub_folders(self, path: str, value: str) -> list[str]:  # ty:ignore[incompatible-method-override]
         """
         List sub-folders at the given path.
 

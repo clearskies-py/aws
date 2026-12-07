@@ -143,7 +143,7 @@ class ParameterStore(secrets.Secrets[SSMClient]):
         response = self.boto3_client.get_parameters_by_path(Path=sanitized_path, Recursive=False)
         return [parameter["Name"] for parameter in response["Parameters"] if "Name" in parameter]
 
-    def update(self, path: str, value: str) -> bool:  # ty: ignore[invalid-method-override]
+    def update(self, path: str, value: str) -> bool:  # ty: ignore[incompatible-method-override]
         """
         Update or create a secret as a SecureString.
 
@@ -159,7 +159,7 @@ class ParameterStore(secrets.Secrets[SSMClient]):
         )
         return True
 
-    def upsert(self, path: str, value: str) -> bool:  # ty: ignore[invalid-method-override]
+    def upsert(self, path: str, value: str) -> bool:  # ty: ignore[incompatible-method-override]
         """
         Create or update a secret.
 

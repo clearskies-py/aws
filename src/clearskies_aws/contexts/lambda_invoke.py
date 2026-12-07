@@ -125,7 +125,7 @@ class LambdaInvoke(Context):
 
     """
 
-    def __call__(  # ty: ignore[invalid-method-override]
+    def __call__(  # ty: ignore[incompatible-method-override]
         self, event: dict[str, Any], context: LambdaContext | dict[str, Any], request_method: str = "", url: str = ""
     ) -> dict[str, Any]:
         return self.execute_application(

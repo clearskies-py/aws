@@ -19,7 +19,7 @@ class DynamodbModel(clearskies.Model):
 
     backend = dynamodb_backend.DynamodbBackend()
 
-    _query: DynamodbQuery | None = None  # ty: ignore[invalid-mutable-override]
+    _query: DynamodbQuery | None = None  # ty: ignore[incompatible-mutable-override]
 
     def query_with_index(self, index_name: str, consistent_read: bool | None = None, check_query=True):
         """
@@ -38,7 +38,7 @@ class DynamodbModel(clearskies.Model):
         """Fetch the query object in the model."""
         return self._query if self._query else DynamodbQuery(self.__class__)
 
-    def set_query(self, query: DynamodbQuery) -> Self:  # ty:ignore[invalid-method-override]
+    def set_query(self, query: DynamodbQuery) -> Self:  # ty:ignore[incompatible-method-override]
         """Set the query object."""
         self._query = query
         self._query_executed = False
