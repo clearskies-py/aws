@@ -103,6 +103,52 @@ class LambdaApiGatewayTest(unittest.TestCase):
         self.assertTrue("x-auth" in aws_lambda.request_headers)
         self.assertFalse("bearer" in aws_lambda.request_headers)
 
+    def test_real_v1_event_repeats_values_in_multi_value_maps(self):
+        """Test that API Gateway v1 events, which repeat every value in the multi-value maps, give plain strings."""
+        aws_lambda = LambdaApiGateway(
+            {
+                **self.dummy_event_v1,
+                "headers": {"Authorization": "Bearer token", "Accept": "b"},
+                "multiValueHeaders": {"Authorization": ["Bearer token"], "Accept": ["a", "b"]},
+                "queryStringParameters": {"limit": "5", "tags": "b"},
+                "multiValueQueryStringParameters": {"limit": ["5"], "tags": ["a", "b"]},
+            },
+            {},
+        )
+        self.assertEqual("Bearer token", aws_lambda.request_headers.get("authorization"))
+        self.assertEqual("a, b", aws_lambda.request_headers.get("accept"))
+        self.assertEqual({"limit": "5", "tags": ["a", "b"]}, aws_lambda.query_parameters)
+
+    def test_multi_value_only_v1_event(self):
+        """Test v1 events that only have the multi-value maps, including repeated cookies."""
+        aws_lambda = LambdaApiGateway(
+            {
+                **self.dummy_event_v1,
+                "headers": None,
+                "multiValueHeaders": {"Cookie": ["a=1", "b=2"]},
+                "queryStringParameters": None,
+                "multiValueQueryStringParameters": {"limit": ["5"], "tags": ["a", "b"]},
+            },
+            {},
+        )
+        self.assertEqual("a=1; b=2", aws_lambda.request_headers.get("cookie"))
+        self.assertEqual({"limit": "5", "tags": ["a", "b"]}, aws_lambda.query_parameters)
+
+    def test_null_headers_v1(self):
+        """Test that API Gateway v1 events with null headers and query parameters are accepted."""
+        aws_lambda = LambdaApiGateway(
+            {
+                **self.dummy_event_v1,
+                "headers": None,
+                "multiValueHeaders": None,
+                "queryStringParameters": None,
+                "multiValueQueryStringParameters": None,
+            },
+            {},
+        )
+        self.assertEqual({}, aws_lambda.query_parameters)
+        self.assertFalse("authorization" in aws_lambda.request_headers)
+
     def test_headers_v2(self):
         """Test header parsing for API Gateway v2."""
         aws_lambda = LambdaApiGateway(self.dummy_event_v2, {})
