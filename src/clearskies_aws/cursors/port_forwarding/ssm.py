@@ -116,7 +116,8 @@ class Ssm(PortForwarder):
 
         self.logger.debug(f"Starting SSM port forwarding session: {' '.join(ssm_cmd)}")
 
-        self._proc = self.subprocess.Popen(ssm_cmd, stdout=self.subprocess.PIPE, stderr=self.subprocess.PIPE)
+        # stdout gets a line per connection and is never read: a pipe would fill up and freeze the tunnel
+        self._proc = self.subprocess.Popen(ssm_cmd, stdout=self.subprocess.DEVNULL, stderr=self.subprocess.PIPE)
 
         start = time.time()
         while True:
