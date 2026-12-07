@@ -11,7 +11,6 @@ from clearskies.decorators import parameters_to_properties
 from clearskies.di.inject import ByClass
 from clearskies.secrets.cache_storage import SecretCache
 
-from clearskies_aws.di import inject
 from clearskies_aws.secrets import parameter_store
 
 
@@ -47,16 +46,14 @@ class ParameterStoreCache(SecretCache):
     ```
     """
 
-    boto3 = inject.Boto3()
-
     parameter_store = ByClass(parameter_store.ParameterStore)
 
-    prefix = String(default=None)
+    prefix = String(default="")
     allow_cleanup = Boolean(default=False)
     kms_key_id = String(default=None)
 
     @parameters_to_properties
-    def __init__(self, prefix: str | None = None, allow_cleanup: bool = False, kms_key_id: str | None = None) -> None:
+    def __init__(self, prefix: str = "", allow_cleanup: bool = False, kms_key_id: str | None = None) -> None:
         """
         Initialize the Parameter Store cache.
 
@@ -118,6 +115,9 @@ class ParameterStoreCache(SecretCache):
             raise RuntimeError(
                 "Clearing the Parameter Store cache is not allowed. Set allow_cleanup=True to enable this operation."
             )
+        if not self.prefix:
+            # without a prefix this would delete every parameter in the account
+            raise RuntimeError("Clearing the Parameter Store cache requires a prefix.")
         names = self.parameter_store.list_by_path(self.prefix, recursive=True)
         if names:
             self.parameter_store.delete_many(names)

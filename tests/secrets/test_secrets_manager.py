@@ -79,3 +79,18 @@ class SecretsManagerTest(unittest.TestCase):
         )
         context()
         self.assertIsNone(result["value"])
+
+    def test_create_uses_name(self):
+        secretsmanager = SimpleNamespace(create_secret=MagicMock(return_value={"ARN": "arn:aws:secretsmanager:x"}))
+        boto3 = SimpleNamespace(client=MagicMock(return_value=secretsmanager))
+
+        def create(secrets_manager: SecretsManager):
+            return secrets_manager.create("my-app/password", "sup")
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(create),
+            classes=[SecretsManager],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        context()
+        secretsmanager.create_secret.assert_called_once_with(Name="my-app/password", SecretString="sup")

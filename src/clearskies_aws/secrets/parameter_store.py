@@ -140,9 +140,7 @@ class ParameterStore(secrets.Secrets[SSMClient]):
 
         Returns a list of parameter names at the specified path (non-recursive).
         """
-        sanitized_path = self._sanitize_path(path)
-        response = self.boto3_client.get_parameters_by_path(Path=sanitized_path, Recursive=False)
-        return [parameter["Name"] for parameter in response["Parameters"] if "Name" in parameter]
+        return self.list_by_path(path, recursive=False)
 
     def update(self, path: str, value: str, kms_key_id: str | None = None) -> bool:  # ty: ignore[incompatible-method-override]
         """
