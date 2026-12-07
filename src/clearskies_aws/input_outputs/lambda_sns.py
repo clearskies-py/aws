@@ -81,5 +81,5 @@ class LambdaSns(lambda_input_output.LambdaInputOutput):
 
     @property
     def request_data(self) -> dict[str, Any] | list[Any] | None:
-        """Return the SNS message data directly."""
+        """The SNS message data, used directly as request data."""
         return self.record

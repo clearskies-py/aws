@@ -28,5 +28,5 @@ class Secrets(BaseSecrets, Generic[ClientT]):
 
     @property
     def boto3_client(self) -> ClientT:
-        """Return the boto3 client for the secrets manager implementation."""
+        """The boto3 client for the secrets manager implementation."""
         raise NotImplementedError("You must implement the client property in subclasses")
