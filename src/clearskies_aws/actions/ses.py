@@ -119,7 +119,9 @@ class SES(action_aws.ActionAws[SESClient]):
                                     sender="orders@example.com",
                                     to=get_admin_emails,
                                     subject="Order Status Changed",
-                                    message_callable=lambda model: f"Order {model.id} status: {model.status}",
+                                    message_callable=lambda model: (
+                                        f"Order {model.id} status: {model.status}"
+                                    ),
                                 )
                             ],
                         ),

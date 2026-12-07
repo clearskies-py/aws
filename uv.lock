@@ -300,7 +300,6 @@ name = "clear-skies-aws"
 version = "2.1.5"
 source = { editable = "." }
 dependencies = [
-    { name = "awslambdaric" },
     { name = "boto3" },
     { name = "certifi" },
     { name = "clear-skies" },
@@ -319,6 +318,7 @@ mysql = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "awslambdaric" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -338,7 +338,6 @@ docs = [
 requires-dist = [
     { name = "akeyless", marker = "extra == 'akeyless'", specifier = ">=5.0.0,<6.0.0" },
     { name = "akeyless-cloud-id", marker = "extra == 'akeyless'", specifier = ">=0.2.3,<0.5.0" },
-    { name = "awslambdaric", specifier = ">=3.1.1" },
     { name = "boto3", specifier = ">=1.26.148,<2.0.0" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "clear-skies", specifier = ">=2.0.42,<3.0.0" },
@@ -350,6 +349,7 @@ provides-extras = ["akeyless", "mysql"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "awslambdaric", specifier = ">=3.1.1" },
     { name = "pre-commit", specifier = ">=4.3.0" },
     { name = "pytest", specifier = ">=8.4.1" },
     { name = "pytest-cov", specifier = ">=6.2.1" },
