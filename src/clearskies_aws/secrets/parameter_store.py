@@ -64,7 +64,7 @@ class ParameterStore(secrets.Secrets[SSMClient]):
     @property
     def boto3_client(self) -> SSMClient:
         """
-        Return the boto3 SSM client.
+        The boto3 SSM client.
 
         Creates a new client if one doesn't exist yet, using the AWS_REGION environment variable.
         Configured with adaptive retry mode for better throttling handling.
