@@ -68,7 +68,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         with a custom KMS key. Returns True if the secret was created successfully.
         """
         calling_parameters = {
-            "SecretId": secret_id,
+            "Name": secret_id,
             "SecretString": value,
             "KmsKeyId": kms_key_id,
         }
