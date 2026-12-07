@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 from types import ModuleType
+from typing import Any
+
+import boto3 as boto3_module
+import botocore.session
+from botocore.credentials import RefreshableCredentials
 
 
 class AssumeRole:
@@ -122,12 +127,13 @@ class AssumeRole:
         self.duration = duration
         self.source = source
 
-    def __call__(self, boto3: ModuleType) -> ModuleType:
+    def __call__(self, boto3: ModuleType | boto3_module.Session) -> boto3_module.Session:
         """
         Assume the configured role and return a new boto3 session.
 
         This is called internally by AWS actions and clients. It takes a boto3 module/session,
         assumes the configured role, and returns a new boto3 session with the assumed credentials.
+        The credentials refresh themselves before they expire, so long-lived clients keep working.
 
         Support role chaining by checking for a source role first.
         """
@@ -142,11 +148,22 @@ class AssumeRole:
         }
         if self.external_id:
             calling_params["ExternalId"] = self.external_id
-        credentials = boto3.client("sts").assume_role(**calling_params)["Credentials"]
+        sts = boto3.client("sts")
 
-        # now let's make a new session using those
-        return boto3.Session(
-            aws_access_key_id=credentials["AccessKeyId"],
-            aws_secret_access_key=credentials["SecretAccessKey"],
-            aws_session_token=credentials["SessionToken"],
+        def fetch_credentials() -> dict[str, Any]:
+            credentials = sts.assume_role(**calling_params)["Credentials"]
+            return {
+                "access_key": credentials["AccessKeyId"],
+                "secret_key": credentials["SecretAccessKey"],
+                "token": credentials["SessionToken"],
+                "expiry_time": credentials["Expiration"].isoformat(),
+            }
+
+        botocore_session = botocore.session.get_session()
+        # botocore has no public setter for refreshable credentials on a session
+        botocore_session._credentials = RefreshableCredentials.create_from_metadata(  # ty: ignore[missing-attribute]
+            metadata=fetch_credentials(),
+            refresh_using=fetch_credentials,
+            method="sts-assume-role",
         )
+        return boto3_module.Session(botocore_session=botocore_session)
