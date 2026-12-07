@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import base64
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from awslambdaric.lambda_context import LambdaContext
 from clearskies import Loggable
 from clearskies.configs import Any as AnyConfig
 from clearskies.configs import AnyDict, String
 from clearskies.input_outputs import InputOutput
+
+if TYPE_CHECKING:
+    from awslambdaric.lambda_context import LambdaContext
 
 
 class LambdaInputOutput(InputOutput, Loggable):
