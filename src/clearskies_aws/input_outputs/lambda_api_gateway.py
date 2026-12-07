@@ -44,19 +44,18 @@ class LambdaApiGateway(lambda_input_output.LambdaInputOutput):
         self.path = event.get("path", "/")
         self.resource = event.get("resource", "")
 
-        # Extract query parameters (v1 has both single and multi-value)
-        self.query_parameters = {
-            **(event.get("queryStringParameters") or {}),
-            **(event.get("multiValueQueryStringParameters") or {}),
-        }
+        # Extract query parameters. v1 repeats every parameter in the multi-value map as a list, so only
+        # keep a list when a parameter really has more than one value.
+        self.query_parameters = dict(event.get("queryStringParameters") or {})
+        for key, values in (event.get("multiValueQueryStringParameters") or {}).items():
+            if values:
+                self.query_parameters[key] = values if len(values) > 1 else values[0]
 
-        # Extract headers (v1 has both single and multi-value)
-        headers_dict = {}
-        for key, value in {
-            **event.get("headers", {}),
-            **event.get("multiValueHeaders", {}),
-        }.items():
-            headers_dict[key.lower()] = str(value)
+        # Extract headers. v1 repeats every header in the multi-value map as a list; join repeated values.
+        headers_dict = {key.lower(): str(value) for key, value in (event.get("headers") or {}).items()}
+        for key, values in (event.get("multiValueHeaders") or {}).items():
+            separator = "; " if key.lower() == "cookie" else ", "
+            headers_dict[key.lower()] = separator.join(str(value) for value in values)
 
         self.request_headers = Headers(headers_dict)
 
@@ -75,7 +74,7 @@ class LambdaApiGateway(lambda_input_output.LambdaInputOutput):
 
         # Extract headers (v2 only has single value headers)
         headers_dict = {}
-        for key, value in event.get("headers", {}).items():
+        for key, value in (event.get("headers") or {}).items():
             headers_dict[key.lower()] = str(value)
 
         self.request_headers = Headers(headers_dict)
