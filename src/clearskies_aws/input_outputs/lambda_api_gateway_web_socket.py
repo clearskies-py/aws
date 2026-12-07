@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from awslambdaric.lambda_context import LambdaContext
 from clearskies.configs import String
 from clearskies.input_outputs import Headers
 
 from clearskies_aws.input_outputs import lambda_input_output
+
+if TYPE_CHECKING:
+    from awslambdaric.lambda_context import LambdaContext
 
 
 class LambdaApiGatewayWebSocket(lambda_input_output.LambdaInputOutput):
