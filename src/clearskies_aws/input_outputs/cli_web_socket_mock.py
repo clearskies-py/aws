@@ -24,5 +24,6 @@ class CliWebSocketMock(clearskies.input_outputs.Cli):
             "context": {},
             "connection_id": connection_id,
             "domain": "",
+            "domain_name": "",
             "stage": "",
         }
