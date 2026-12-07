@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from botocore.exceptions import ClientError as BotoClientError
-from clearskies import Endpoint, exceptions
+from clearskies import Endpoint, Schema, exceptions
 from clearskies.configs import Callable as CallableConfig
 from clearskies.configs import Schema as SchemaConfig
 from clearskies.configs import StringList
@@ -134,18 +134,18 @@ class SecretsManagerRotation(Endpoint):
     """
     Optional schema used to validate request and secret payloads.
 
-    When set, request data, current secret data, and pending secret data are validated
-    against this schema.
+    When set, the current secret data and the secret data returned by `createSecret` are
+    validated against this schema.
 
     ```python
-    schema = [
-        {"name": "username", "type": "string", "required": True},
-        {"name": "password", "type": "string", "required": True},
-    ]
+    class DatabaseCredentials(clearskies.Schema):
+        username = clearskies.columns.String(validators=[clearskies.validators.Required()])
+        password = clearskies.columns.String(validators=[clearskies.validators.Required()])
+
 
     endpoint = clearskies_aws.endpoints.SecretsManagerRotation(
         create_secret=create_secret,
-        schema=schema,
+        schema=DatabaseCredentials,
     )
     ```
     """
@@ -159,9 +159,10 @@ class SecretsManagerRotation(Endpoint):
         set_secret: Callable | None = None,
         test_secret: Callable | None = None,
         finish_secret: Callable | None = None,
-        schema: list[dict[str, Any]] | None = None,
+        schema: type[Schema] | None = None,
     ) -> None:
         super().__init__()
+        self.configure()
 
     def configure(self) -> None:
         """Validate endpoint configuration and configured step handlers."""
@@ -180,6 +181,10 @@ class SecretsManagerRotation(Endpoint):
         for config in [self.create_secret, self.set_secret, self.test_secret, self.finish_secret]:
             if config is not None and not callable(config):
                 raise TypeError("Configured rotation step handlers must be callables")
+
+        # find_input_errors only checks (and allows) the writeable columns
+        if self.schema:
+            self.writeable_column_names = list(self.schema.get_columns().keys())
 
     def _parse_request_data(self, input_output: InputOutput) -> dict[str, Any]:
         """Parse and validate the incoming request body as a JSON object."""
@@ -210,9 +215,6 @@ class SecretsManagerRotation(Endpoint):
     def handle(self, input_output: InputOutput) -> None:
         """Execute one Secrets Manager rotation step for the current request."""
         request_data = self._parse_request_data(input_output)
-
-        if self.schema:
-            self.find_input_errors(request_data, input_output, self.schema)
 
         arn = request_data.get("SecretId")
         request_token = request_data.get("ClientRequestToken")
