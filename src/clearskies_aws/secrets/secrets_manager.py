@@ -160,16 +160,21 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
         """
         Create or update a secret value.
 
-        Creates a new version of the secret with the given value. This is useful for
-        rotating secrets. Returns True if the operation was successful.
+        Creates the secret if it doesn't exist yet, otherwise adds a new version with the given value.
+        Returns True if the operation was successful.
 
-        Without `kms_key_id`, the new version uses the secret's current KMS key. With `kms_key_id`, this calls
-        update() instead, because PutSecretValue can't change the key.
+        Without `kms_key_id`, an existing secret keeps its current KMS key and a new secret gets the default
+        `aws/secretsmanager` key. With `kms_key_id`, an existing secret is updated through update(), because
+        PutSecretValue can't change the key.
         """
-        if kms_key_id:
-            return self.update(secret_id, value, kms_key_id)
-
-        result = self.boto3_client.put_secret_value(SecretId=secret_id, SecretString=value)
+        try:
+            if kms_key_id:
+                return self.update(secret_id, value, kms_key_id)
+            result = self.boto3_client.put_secret_value(SecretId=secret_id, SecretString=value)
+        except ClientError as e:
+            if e.response.get("Error", {}).get("Code") != "ResourceNotFoundException":
+                raise
+            return self.create(secret_id, value, kms_key_id)
         return bool(result.get("ARN"))
 
     def delete(self, secret_id: str, force_delete: bool = False) -> bool:  # ty:ignore[lost-keyword-for-regular-parameter]
