@@ -53,16 +53,21 @@ class ParameterStoreCache(SecretCache):
 
     prefix = String(default=None)
     allow_cleanup = Boolean(default=False)
+    kms_key_id = String(default=None)
 
     @parameters_to_properties
-    def __init__(self, prefix: str | None = None, allow_cleanup: bool = False) -> None:
+    def __init__(self, prefix: str | None = None, allow_cleanup: bool = False, kms_key_id: str | None = None) -> None:
         """
         Initialize the Parameter Store cache.
 
         The prefix is prepended to all secret paths when storing in Parameter Store.
         This helps organize cached secrets and avoid conflicts with other parameters.
+        The cached values are encrypted with the KMS key `kms_key_id` (a key ID, ARN or alias), or with the
+        account's default key for SSM (`aws/ssm`) when it is not set. Changing `kms_key_id` re-encrypts each cached
+        value with the new key the next time it is written.
         """
         super().__init__()
+        self.finalize_and_validate_configuration()
 
     def _build_path(self, path: str) -> str:
         """
@@ -90,7 +95,7 @@ class ParameterStoreCache(SecretCache):
         a cleanup process or Lambda function to remove stale cached secrets.
         """
         ssm_name = self._build_path(path)
-        self.parameter_store.update(ssm_name, value)
+        self.parameter_store.update(ssm_name, value, self.kms_key_id)
 
     def delete(self, path: str) -> None:
         """

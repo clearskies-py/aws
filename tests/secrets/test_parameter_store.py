@@ -94,3 +94,31 @@ class ParameterStoreTest(unittest.TestCase):
         error = ClientError({"Error": {"Code": "ParameterNotFound"}}, "GetParameter")
         ssm = SimpleNamespace(get_parameter=MagicMock(side_effect=error))
         self.assertIsNone(self.run_get(ssm, silent_if_not_found=True, json_path="api_key"))
+
+    def run_with_store(self, ssm_client, action):
+        boto3 = SimpleNamespace(client=MagicMock(return_value=ssm_client))
+
+        def test_parameter_store(parameter_store: ParameterStore):
+            action(parameter_store)
+            return {}
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(test_parameter_store),
+            classes=[ParameterStore],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        context()
+
+    def test_update_uses_the_default_key(self):
+        ssm = SimpleNamespace(put_parameter=MagicMock())
+        self.run_with_store(ssm, lambda store: store.update("/my/item", "sup"))
+        ssm.put_parameter.assert_called_once_with(Name="/my/item", Value="sup", Type="SecureString", Overwrite=True)
+
+    def test_writes_with_a_kms_key(self):
+        ssm = SimpleNamespace(put_parameter=MagicMock())
+        self.run_with_store(ssm, lambda store: store.create("/a", "1", "alias/example"))
+        self.run_with_store(ssm, lambda store: store.upsert("/b", "2", kms_key_id="alias/example"))
+        self.assertEqual(ssm.put_parameter.call_count, 2)
+        for call in ssm.put_parameter.call_args_list:
+            self.assertEqual(call.kwargs["KeyId"], "alias/example")
+            self.assertEqual(call.kwargs["Type"], "SecureString")
