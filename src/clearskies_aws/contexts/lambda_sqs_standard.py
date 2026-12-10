@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from awslambdaric.lambda_context import LambdaContext
 from clearskies.contexts.context import Context
 
 from clearskies_aws.exceptions import (
@@ -12,6 +11,9 @@ from clearskies_aws.exceptions import (
     SqsRetryException,
 )
 from clearskies_aws.input_outputs import LambdaSqsStandard as LambdaSqsStandardInputOutput
+
+if TYPE_CHECKING:
+    from awslambdaric.lambda_context import LambdaContext
 
 logger = logging.getLogger(__name__)
 
