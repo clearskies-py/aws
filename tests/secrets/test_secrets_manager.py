@@ -94,3 +94,34 @@ class SecretsManagerTest(unittest.TestCase):
         )
         context()
         secretsmanager.create_secret.assert_called_once_with(Name="my-app/password", SecretString="sup")
+
+    def run_upsert(self, **kwargs):
+        secretsmanager = SimpleNamespace(
+            put_secret_value=MagicMock(return_value={"ARN": "arn"}),
+            update_secret=MagicMock(return_value={"ARN": "arn"}),
+        )
+        boto3 = SimpleNamespace(client=MagicMock(return_value=secretsmanager))
+
+        def test_secrets_manager(secrets_manager: SecretsManager):
+            secrets_manager.upsert("/my/item", "sup", **kwargs)
+            return {}
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(test_secrets_manager),
+            classes=[SecretsManager],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        context()
+        return secretsmanager
+
+    def test_upsert_keeps_the_current_key(self):
+        secretsmanager = self.run_upsert()
+        secretsmanager.put_secret_value.assert_called_once_with(SecretId="/my/item", SecretString="sup")
+        secretsmanager.update_secret.assert_not_called()
+
+    def test_upsert_with_a_kms_key(self):
+        secretsmanager = self.run_upsert(kms_key_id="alias/example")
+        secretsmanager.update_secret.assert_called_once_with(
+            SecretId="/my/item", SecretString="sup", KmsKeyId="alias/example"
+        )
+        secretsmanager.put_secret_value.assert_not_called()
