@@ -8,6 +8,7 @@ from botocore.exceptions import ClientError
 from clearskies.exceptions.not_found import NotFound
 from clearskies.functional.json import get_nested_attribute
 from types_boto3_ssm import SSMClient
+from types_boto3_ssm.type_defs import PutParameterRequestTypeDef
 
 from clearskies_aws.secrets import secrets
 
@@ -88,13 +89,13 @@ class ParameterStore(secrets.Secrets[SSMClient]):
         )
         return self.ssm
 
-    def create(self, path: str, value: str) -> bool:
+    def create(self, path: str, value: str, kms_key_id: str | None = None) -> bool:
         """
         Create a new parameter in Parameter Store.
 
         This is an alias for update() since Parameter Store uses upsert semantics.
         """
-        return self.update(path, value)
+        return self.update(path, value, kms_key_id)
 
     def get(
         self,
@@ -143,29 +144,35 @@ class ParameterStore(secrets.Secrets[SSMClient]):
         response = self.boto3_client.get_parameters_by_path(Path=sanitized_path, Recursive=False)
         return [parameter["Name"] for parameter in response["Parameters"] if "Name" in parameter]
 
-    def update(self, path: str, value: str) -> bool:  # ty: ignore[incompatible-method-override]
+    def update(self, path: str, value: str, kms_key_id: str | None = None) -> bool:  # ty: ignore[incompatible-method-override]
         """
         Update or create a secret as a SecureString.
 
-        Creates the parameter if it doesn't exist, or updates it if it does.
-        The value is stored as an encrypted SecureString using the default KMS key.
+        Creates the parameter if it doesn't exist, or updates it if it does. The value is encrypted with the KMS key
+        given by `kms_key_id` (a key ID, ARN or alias), or with the account's default key for SSM (`aws/ssm`).
+
+        Note: without `kms_key_id`, overwriting a parameter that uses another key re-encrypts it with `aws/ssm`.
+        Pass the parameter's key on every write to keep it.
         """
         sanitized_path = self._sanitize_path(path)
-        self.boto3_client.put_parameter(
-            Name=sanitized_path,
-            Value=value,
-            Type="SecureString",
-            Overwrite=True,
-        )
+        calling_parameters: PutParameterRequestTypeDef = {
+            "Name": sanitized_path,
+            "Value": value,
+            "Type": "SecureString",
+            "Overwrite": True,
+        }
+        if kms_key_id:
+            calling_parameters["KeyId"] = kms_key_id
+        self.boto3_client.put_parameter(**calling_parameters)
         return True
 
-    def upsert(self, path: str, value: str) -> bool:  # ty: ignore[incompatible-method-override]
+    def upsert(self, path: str, value: str, kms_key_id: str | None = None) -> bool:  # ty: ignore[incompatible-method-override]
         """
         Create or update a secret.
 
         This is an alias for update() since Parameter Store uses upsert semantics.
         """
-        return self.update(path, value)
+        return self.update(path, value, kms_key_id)
 
     def delete(self, path: str) -> bool:
         """
