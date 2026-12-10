@@ -8,6 +8,7 @@ from unittest.mock import Mock
 
 import clearskies
 
+import clearskies_aws
 from clearskies_aws.contexts.lambda_sqs_standard import LambdaSqsStandard
 from clearskies_aws.exceptions import (
     MaxRetriesExceeded,
@@ -147,8 +148,8 @@ class LambdaSqsStandardTest(unittest.TestCase):
         )
         response = sqs_handler(records, {})
 
-        # Should NOT have batch failures (visibility was extended)
-        self.assertEqual({}, response)
+        # Reported as failed so Lambda keeps the message; the visibility timeout sets the delay
+        self.assertEqual({"batchItemFailures": [{"itemIdentifier": "1-2-3-4"}]}, response)
 
         # Should have called change_message_visibility
         mock_boto3_client.change_message_visibility.assert_called_once()
@@ -179,8 +180,7 @@ class LambdaSqsStandardTest(unittest.TestCase):
         )
         response = sqs_handler(records, {})
 
-        # Should NOT have batch failures
-        self.assertEqual({}, response)
+        self.assertEqual({"batchItemFailures": [{"itemIdentifier": "1-2-3-4"}]}, response)
 
         # Should have called change_message_visibility
         mock_boto3_client.change_message_visibility.assert_called_once()
@@ -283,8 +283,7 @@ class LambdaSqsStandardTest(unittest.TestCase):
         )
         response = sqs_handler(records, {})
 
-        # Should NOT have batch failures
-        self.assertEqual({}, response)
+        self.assertEqual({"batchItemFailures": [{"itemIdentifier": "1-2-3-4"}]}, response)
 
         # Should use custom delay
         call_args = mock_boto3_client.change_message_visibility.call_args
@@ -362,8 +361,41 @@ class LambdaSqsStandardTest(unittest.TestCase):
         )
         response = sqs_handler(records, {})
 
-        # Should have no batch failures (retry was scheduled via visibility)
-        self.assertEqual({}, response)
+        # Only bob is kept for a retry; the others are deleted by Lambda
+        self.assertEqual({"batchItemFailures": [{"itemIdentifier": "2-3-4-5"}]}, response)
 
         # Should have called change_message_visibility once for bob
         mock_boto3_client.change_message_visibility.assert_called_once()
+
+    def test_injected_retry_helper_keeps_message_with_backoff(self):
+        """Test the DI-provided SqsRetry helper reads the receive count of the current message."""
+        mock_boto3_client = Mock()
+        mock_sqs_client_wrapper = Mock(return_value=mock_boto3_client)
+
+        def handler(sqs_retry):
+            sqs_retry.retry_later("Not ready")
+
+        records = {
+            "Records": [
+                {
+                    "messageId": "1-2-3-4",
+                    "receiptHandle": "receipt-handle-123",
+                    "eventSourceARN": "arn:aws:sqs:us-east-1:123456789:test-queue",
+                    "body": json.dumps({"name": "bob"}),
+                    "attributes": {"ApproximateReceiveCount": "3"},
+                },
+            ]
+        }
+        sqs_handler = LambdaSqsStandard(
+            clearskies.endpoints.Callable(handler),
+            modules=[clearskies_aws],
+            bindings={"sqs_client": mock_sqs_client_wrapper},
+        )
+        response = sqs_handler(records, {})
+
+        self.assertEqual({"batchItemFailures": [{"itemIdentifier": "1-2-3-4"}]}, response)
+        mock_boto3_client.change_message_visibility.assert_called_once_with(
+            QueueUrl="https://sqs.us-east-1.amazonaws.com/123456789/test-queue",
+            ReceiptHandle="receipt-handle-123",
+            VisibilityTimeout=40,
+        )
