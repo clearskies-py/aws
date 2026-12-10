@@ -196,7 +196,7 @@ class LambdaStepFunction(lambda_input_output.LambdaInputOutput):
 
     @property
     def request_data(self) -> dict[str, TypingAny] | list[TypingAny] | None:
-        """Return the event directly as request data."""
+        """The event itself, used directly as request data."""
         return self.event
 
     def json_body(

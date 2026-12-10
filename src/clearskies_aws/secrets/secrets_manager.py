@@ -48,7 +48,7 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
     @property
     def boto3_client(self) -> SecretsManagerClient:
         """
-        Return the boto3 Secrets Manager client.
+        The boto3 Secrets Manager client.
 
         Creates a new client if one doesn't exist yet, using the AWS_REGION environment variable.
         """
