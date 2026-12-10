@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from clearskies.configurable import Configurable
 from clearskies.di.inject import ByStandardLib, Environment
@@ -167,7 +167,7 @@ class BaseAwsClient(Configurable, InjectableProperties):
             if not isinstance(roles, list):
                 roles = [roles]
             for role in roles:
-                boto3_module = role(boto3_module)
+                boto3_module = cast(Any, role(boto3_module))
 
         region = aws_region or self.get_region()
 
