@@ -5,9 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.6] - 2026-12-10
+
+### Changed
+- Encrypt Parameter Store values with a chosen KMS key in [#36](https://github.com/clearskies-py/aws/pull/36)
+
 ## [2.1.5] - 2026-12-07
 
 ### Changed
+- Bump version to v2.1.5 by @github-actions[bot]
 - Update dependencies
 
 ## [2.1.4] - 2026-10-20
@@ -283,6 +289,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## New Contributors
 * @github-actions[bot] made their first contribution
+[2.1.6]: https://github.com/clearskies-py/aws/compare/v2.1.5..v2.1.6
 [2.1.5]: https://github.com/clearskies-py/aws/compare/v2.1.4..v2.1.5
 [2.1.4]: https://github.com/clearskies-py/aws/compare/v2.1.3..v2.1.4
 [2.1.3]: https://github.com/clearskies-py/aws/compare/v2.1.2..v2.1.3
