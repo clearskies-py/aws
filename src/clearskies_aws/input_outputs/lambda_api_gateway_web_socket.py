@@ -25,9 +25,9 @@ class LambdaApiGatewayWebSocket(lambda_input_output.LambdaInputOutput):
         # WebSocket specific initialization
         request_context = event.get("requestContext", {})
 
-        # WebSocket uses route_key, but doesn't have either a route or a method
-        self.route_key = request_context.get("routeKey", "GET")
-        self.request_method = self.route_key.upper()  # For compatibility
+        # WebSocket uses route_key ($connect, $disconnect, $default, ...), which isn't an HTTP method
+        self.route_key = request_context.get("routeKey", "")
+        self.supports_request_method = False
 
         # WebSocket connection ID
         self.connection_id = request_context.get("connectionId", "")

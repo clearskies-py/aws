@@ -165,8 +165,9 @@ class WebSocketConnectionModel(clearskies.Model):
                 f"Hmmm... I couldn't find the connection id for the {self.__class__.__name__}.  I'm picky about id column names.  Can you please make sure I have a column called connection_id and that it contains the connection id?"
             )
 
-        domain = self.input_output.context_specifics()["domain"]
-        stage = self.input_output.context_specifics()["stage"]
+        context_specifics = self.input_output.context_specifics()
+        domain = context_specifics["domain_name"]
+        stage = context_specifics["stage"]
         # only include the stage if we're using the default AWS domain - not with a custom domain
         if ".amazonaws.com" in domain:
             endpoint_url = f"https://{domain}/{stage}"
@@ -176,7 +177,7 @@ class WebSocketConnectionModel(clearskies.Model):
 
         bytes_message = json.dumps(message).encode("utf-8")
         try:
-            response = api_gateway.post_to_connection(Data=bytes_message, ConnectionId=self.connection_id)
+            return api_gateway.post_to_connection(Data=bytes_message, ConnectionId=self.connection_id)
         except api_gateway.exceptions.GoneException:
             self.delete()
-        return response
+            return None
