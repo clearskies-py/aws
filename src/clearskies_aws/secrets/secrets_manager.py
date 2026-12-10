@@ -162,16 +162,14 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
 
         Creates a new version of the secret with the given value. This is useful for
         rotating secrets. Returns True if the operation was successful.
-        """
-        calling_parameters = {
-            "SecretId": secret_id,
-            "SecretString": value,
-        }
-        if kms_key_id:
-            # If no KMS key is provided, we should not include it in the parameters
-            calling_parameters["KmsKeyId"] = kms_key_id
 
-        result = self.boto3_client.put_secret_value(**calling_parameters)
+        Without `kms_key_id`, the new version uses the secret's current KMS key. With `kms_key_id`, this calls
+        update() instead, because PutSecretValue can't change the key.
+        """
+        if kms_key_id:
+            return self.update(secret_id, value, kms_key_id)
+
+        result = self.boto3_client.put_secret_value(SecretId=secret_id, SecretString=value)
         return bool(result.get("ARN"))
 
     def delete(self, secret_id: str, force_delete: bool = False) -> bool:  # ty:ignore[lost-keyword-for-regular-parameter]
