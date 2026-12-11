@@ -94,3 +94,67 @@ class SecretsManagerTest(unittest.TestCase):
         )
         context()
         secretsmanager.create_secret.assert_called_once_with(Name="my-app/password", SecretString="sup")
+
+    def run_upsert(self, missing=False, **kwargs):
+        not_found = ClientError({"Error": {"Code": "ResourceNotFoundException"}}, "PutSecretValue")
+        side_effect = not_found if missing else None
+        secretsmanager = SimpleNamespace(
+            put_secret_value=MagicMock(return_value={"ARN": "arn"}, side_effect=side_effect),
+            update_secret=MagicMock(return_value={"ARN": "arn"}, side_effect=side_effect),
+            create_secret=MagicMock(return_value={"ARN": "arn"}),
+        )
+        boto3 = SimpleNamespace(client=MagicMock(return_value=secretsmanager))
+
+        def test_secrets_manager(secrets_manager: SecretsManager):
+            secrets_manager.upsert("/my/item", "sup", **kwargs)
+            return {}
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(test_secrets_manager),
+            classes=[SecretsManager],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        context()
+        return secretsmanager
+
+    def test_upsert_keeps_the_current_key(self):
+        secretsmanager = self.run_upsert()
+        secretsmanager.put_secret_value.assert_called_once_with(SecretId="/my/item", SecretString="sup")
+        secretsmanager.update_secret.assert_not_called()
+
+    def test_upsert_with_a_kms_key(self):
+        secretsmanager = self.run_upsert(kms_key_id="alias/example")
+        secretsmanager.update_secret.assert_called_once_with(
+            SecretId="/my/item", SecretString="sup", KmsKeyId="alias/example"
+        )
+        secretsmanager.put_secret_value.assert_not_called()
+
+    def test_upsert_creates_a_missing_secret(self):
+        secretsmanager = self.run_upsert(missing=True)
+        secretsmanager.create_secret.assert_called_once_with(Name="/my/item", SecretString="sup")
+
+    def test_upsert_creates_a_missing_secret_with_a_kms_key(self):
+        secretsmanager = self.run_upsert(missing=True, kms_key_id="alias/example")
+        secretsmanager.create_secret.assert_called_once_with(
+            Name="/my/item", SecretString="sup", KmsKeyId="alias/example"
+        )
+
+    def test_upsert_raises_other_errors(self):
+        secretsmanager = SimpleNamespace(
+            put_secret_value=MagicMock(side_effect=ClientError({"Error": {"Code": "AccessDenied"}}, "PutSecretValue")),
+            create_secret=MagicMock(),
+        )
+        boto3 = SimpleNamespace(client=MagicMock(return_value=secretsmanager))
+
+        def test_secrets_manager(secrets_manager: SecretsManager):
+            secrets_manager.upsert("/my/item", "sup")
+            return {}
+
+        context = clearskies.contexts.Context(
+            clearskies.endpoints.Callable(test_secrets_manager),
+            classes=[SecretsManager],
+            bindings={"boto3": boto3, "environment": self.environment},
+        )
+        with self.assertRaises(ClientError):
+            context()
+        secretsmanager.create_secret.assert_not_called()
