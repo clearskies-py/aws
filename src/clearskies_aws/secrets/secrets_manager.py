@@ -171,11 +171,11 @@ class SecretsManager(secrets.Secrets[SecretsManagerClient]):
             if kms_key_id:
                 return self.update(secret_id, value, kms_key_id)
             result = self.boto3_client.put_secret_value(SecretId=secret_id, SecretString=value)
+            return bool(result.get("ARN"))
         except ClientError as e:
             if e.response.get("Error", {}).get("Code") != "ResourceNotFoundException":
                 raise
             return self.create(secret_id, value, kms_key_id)
-        return bool(result.get("ARN"))
 
     def delete(self, secret_id: str, force_delete: bool = False) -> bool:  # ty:ignore[lost-keyword-for-regular-parameter]
         """
