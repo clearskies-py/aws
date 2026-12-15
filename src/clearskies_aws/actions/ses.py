@@ -196,6 +196,8 @@ class SES(action_aws.ActionAws[SESClient]):
         client: clients.SesClient | None = None,
     ) -> None:
         """Configure the rules for this email notification."""
+        # a fresh dict per action: the class-level default is shared by every SES instance
+        self.destinations = {"to": [], "cc": [], "bcc": []}
         self.finalize_and_validate_configuration()
 
     def finalize_and_validate_configuration(self):
@@ -207,8 +209,6 @@ class SES(action_aws.ActionAws[SESClient]):
         if not self.to and not self.cc and not self.bcc:
             raise ValueError("You must configure at least one 'to' address or one 'cc' address or one 'bcc' address")
 
-        # a fresh dict per action: the class-level default is shared by every SES instance
-        self.destinations = {"to": [], "cc": [], "bcc": []}
         for key in self.destinations.keys():
             destination_values = getattr(self, key, None)
             if not destination_values:
