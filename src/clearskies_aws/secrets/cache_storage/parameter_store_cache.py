@@ -48,23 +48,29 @@ class ParameterStoreCache(SecretCache):
 
     parameter_store = ByClass(parameter_store.ParameterStore)
 
-    prefix = String(default="")
+    prefix = String(required=True)
     allow_cleanup = Boolean(default=False)
     kms_key_id = String(default=None)
 
     @parameters_to_properties
-    def __init__(self, prefix: str = "", allow_cleanup: bool = False, kms_key_id: str | None = None) -> None:
+    def __init__(self, prefix: str, allow_cleanup: bool = False, kms_key_id: str | None = None) -> None:
         """
         Initialize the Parameter Store cache.
 
-        The prefix is prepended to all secret paths when storing in Parameter Store.
-        This helps organize cached secrets and avoid conflicts with other parameters.
+        The prefix is prepended to all secret paths when storing in Parameter Store, which keeps cached secrets
+        apart from other parameters. It is required and must be a path below the root, such as `/cache/secrets`:
+        without one, `set()` would overwrite parameters at the same path as the secret, and `clear()` would delete
+        every parameter in the region.
         The cached values are encrypted with the KMS key `kms_key_id` (a key ID, ARN or alias), or with the
         account's default key for SSM (`aws/ssm`) when it is not set. Changing `kms_key_id` re-encrypts each cached
         value with the new key the next time it is written.
         """
         super().__init__()
         self.finalize_and_validate_configuration()
+        if not self.prefix.startswith("/") or not self.prefix.strip("/"):
+            raise ValueError(
+                f"ParameterStoreCache needs a prefix below the root, such as '/cache/secrets', but got '{self.prefix}'."
+            )
 
     def _build_path(self, path: str) -> str:
         """
@@ -72,7 +78,7 @@ class ParameterStoreCache(SecretCache):
 
         The path is sanitized by the underlying ParameterStore.
         """
-        return f"{self.prefix}/{path.lstrip('/')}"
+        return f"{self.prefix.rstrip('/')}/{path.lstrip('/')}"
 
     def get(self, path: str) -> str | None:
         """
@@ -115,9 +121,6 @@ class ParameterStoreCache(SecretCache):
             raise RuntimeError(
                 "Clearing the Parameter Store cache is not allowed. Set allow_cleanup=True to enable this operation."
             )
-        if not self.prefix:
-            # without a prefix this would delete every parameter in the account
-            raise RuntimeError("Clearing the Parameter Store cache requires a prefix.")
         names = self.parameter_store.list_by_path(self.prefix, recursive=True)
         if names:
             self.parameter_store.delete_many(names)
