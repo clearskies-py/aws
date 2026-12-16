@@ -38,6 +38,17 @@ def test_warm_up_passes_through_contexts_with_their_own_init(monkeypatch: pytest
     assert calls == ["sqs", "sfn"]
 
 
+def test_warm_up_reads_the_clearskies_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AWS_LAMBDA_FUNCTION_NAME", raising=False)
+    environment = clearskies.Environment("/nonexistent/.env")
+    environment.set("AWS_LAMBDA_FUNCTION_NAME", "example-function")
+    calls = []
+
+    LambdaAlb(endpoint(), bindings={"environment": environment}, warm_up=lambda: calls.append("ran"))
+
+    assert calls == ["ran"]
+
+
 def test_warm_up_is_skipped_outside_lambda(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AWS_LAMBDA_FUNCTION_NAME", raising=False)
     calls = []
