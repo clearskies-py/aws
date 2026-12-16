@@ -2,15 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs import LambdaInvoke as LambdaInvokeInputOutput
 
 if TYPE_CHECKING:
     from awslambdaric.lambda_context import LambdaContext
 
 
-class LambdaInvoke(Context):
+class LambdaInvoke(LambdaBase):
     """
     Execute a lambda directly.
 
@@ -110,6 +109,12 @@ class LambdaInvoke(Context):
     def something_else_handler(event, context):
         return lambda_invoke(event, context, url="something_else")
     ```
+
+    ### Warm-up
+
+    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
+    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
+    failure is logged, not raised.
 
     ### Context Specifics
 

@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs.lambda_step_function import LambdaStepFunction as LambdaStepFunctionInputOutput
 
 
-class LambdaStepFunction(Context):
+class LambdaStepFunction(LambdaBase):
     """
     Execute a Lambda invoked from AWS Step Functions.
 
@@ -78,6 +77,12 @@ class LambdaStepFunction(Context):
 
     clearskies_aws.contexts.LambdaStepFunction(endpoint, environment_keys=extract_env_vars)
     ```
+
+    ### Warm-up
+
+    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
+    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
+    failure is logged, not raised.
 
     ### Context Specifics
 

@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs import (
     LambdaApiGatewayWebSocket as LambdaApiGatewayWebSocketInputOutput,
 )
@@ -12,7 +11,7 @@ if TYPE_CHECKING:
     from awslambdaric.lambda_context import LambdaContext
 
 
-class LambdaApiGatewayWebSocket(Context):
+class LambdaApiGatewayWebSocket(LambdaBase):
     """
     Run a clearskies application behind an API Gateway that is configured for use as a websocket.
 
@@ -53,6 +52,12 @@ class LambdaApiGatewayWebSocket(Context):
     An important part of using websockets is being able to manage and send messages to clients.  To help with this,
     there is a base model class in `clearskies_aws.models.WebSocketConnectionModel`.  Check the documentation for
     this class to understand how this is managed and see a "starter" websocket application.
+
+    ### Warm-up
+
+    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
+    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
+    failure is logged, not raised.
 
     ### Context Specifics
 
