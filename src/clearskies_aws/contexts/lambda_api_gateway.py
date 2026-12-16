@@ -2,15 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs import LambdaApiGateway as LambdaApiGatewayInputOutput
 
 if TYPE_CHECKING:
     from awslambdaric.lambda_context import LambdaContext
 
 
-class LambdaApiGateway(Context):
+class LambdaApiGateway(LambdaBase):
     """
     Run a clearskies application in a lambda behind an API Gateway (v1 or v2).
 
@@ -61,6 +60,12 @@ class LambdaApiGateway(Context):
     def lambda_handler(event, context):
         return application(event, context)
     ```
+
+    ### Warm-up
+
+    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
+    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
+    failure is logged, not raised.
 
     ### Context Specifics
 
