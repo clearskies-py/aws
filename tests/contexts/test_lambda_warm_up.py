@@ -49,6 +49,11 @@ def test_warm_up_reads_the_clearskies_environment(monkeypatch: pytest.MonkeyPatc
     assert calls == ["ran"]
 
 
+def test_warm_up_must_be_callable() -> None:
+    with pytest.raises(TypeError, match="Callable"):
+        LambdaAlb(endpoint(), warm_up="not-a-function")
+
+
 def test_warm_up_is_skipped_outside_lambda(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AWS_LAMBDA_FUNCTION_NAME", raising=False)
     calls = []
