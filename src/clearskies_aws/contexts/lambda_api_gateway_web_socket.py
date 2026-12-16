@@ -53,12 +53,6 @@ class LambdaApiGatewayWebSocket(LambdaBase):
     there is a base model class in `clearskies_aws.models.WebSocketConnectionModel`.  Check the documentation for
     this class to understand how this is managed and see a "starter" websocket application.
 
-    ### Warm-up
-
-    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
-    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
-    failure is logged, not raised.
-
     ### Context Specifics
 
     The following parameters are made available by name to any function invoked by clearskies when using
