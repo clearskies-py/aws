@@ -3,12 +3,15 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
+from clearskies import configs
+from clearskies.configurable import Configurable
 from clearskies.contexts.context import Context
+from clearskies.di import InjectableProperties, inject
 
 logger = logging.getLogger(__name__)
 
 
-class LambdaBase(Context):
+class LambdaBase(Context, Configurable, InjectableProperties):
     """
     Shared base for the Lambda contexts: adds an optional warm-up that runs once when the context is built.
 
@@ -41,10 +44,20 @@ class LambdaBase(Context):
     pytest's `monkeypatch.setenv`), build the context, and check that no "Warm-up failed" error was logged.
     """
 
+    """
+    A function to run once at start-up, inside Lambda only.  Its arguments are injected like any other callable.
+    """
+    warm_up = configs.Callable(default=None)
+
+    environment = inject.Environment()
+
     def __init__(self, application: Any, *args: Any, warm_up: Callable[..., Any] | None = None, **kwargs: Any):
         super().__init__(application, *args, **kwargs)
-        if warm_up and self.di.build("environment", cache=True).get("AWS_LAMBDA_FUNCTION_NAME", silent=True):
+        self.warm_up = warm_up
+        self.finalize_and_validate_configuration()
+        self.injectable_properties(self.di)
+        if self.warm_up and self.environment.get("AWS_LAMBDA_FUNCTION_NAME", silent=True):
             try:
-                self.di.call_function(warm_up)
+                self.di.call_function(self.warm_up)
             except Exception:
                 logger.exception("Warm-up failed, the first request does this work instead")
