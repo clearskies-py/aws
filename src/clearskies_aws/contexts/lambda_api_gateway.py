@@ -61,12 +61,6 @@ class LambdaApiGateway(LambdaBase):
         return application(event, context)
     ```
 
-    ### Warm-up
-
-    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
-    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
-    failure is logged, not raised.
-
     ### Context Specifics
 
     When using this context, a number of additional named arguments become available to any callables invoked by

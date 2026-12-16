@@ -78,12 +78,6 @@ class LambdaStepFunction(LambdaBase):
     clearskies_aws.contexts.LambdaStepFunction(endpoint, environment_keys=extract_env_vars)
     ```
 
-    ### Warm-up
-
-    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
-    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
-    failure is logged, not raised.
-
     ### Context Specifics
 
     When using this context, the following named parameters become available to inject
@@ -105,9 +99,10 @@ class LambdaStepFunction(LambdaBase):
         self,
         endpoint,
         environment_keys: list[str] | dict[str, str] | Callable[..., dict[str, Any]] | None = None,
+        warm_up: Callable[..., Any] | None = None,
         **kwargs,
     ):
-        super().__init__(endpoint, **kwargs)
+        super().__init__(endpoint, warm_up=warm_up, **kwargs)
         self._environment_keys = environment_keys
 
     def __call__(  # ty: ignore[incompatible-method-override]

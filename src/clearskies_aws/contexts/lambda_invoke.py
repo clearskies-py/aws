@@ -110,12 +110,6 @@ class LambdaInvoke(LambdaBase):
         return lambda_invoke(event, context, url="something_else")
     ```
 
-    ### Warm-up
-
-    Pass `warm_up=` with a function to run once at start-up (for example a secret manager login) instead of in
-    the first request.  Its arguments are injected like any other callable.  It only runs inside Lambda, and a
-    failure is logged, not raised.
-
     ### Context Specifics
 
     When using the lambda_invoke context, it exposes a few context specific parameters which can be injected into

@@ -1,12 +1,19 @@
 from __future__ import annotations
 
+import datetime
 import logging
-from typing import Any, Callable
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Callable
 
 from clearskies import configs
 from clearskies.configurable import Configurable
 from clearskies.contexts.context import Context
 from clearskies.di import InjectableProperties, inject
+from clearskies.di.additional_config import AdditionalConfig
+
+if TYPE_CHECKING:
+    from clearskies.endpoint import Endpoint
+    from clearskies.endpoint_group import EndpointGroup
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +58,35 @@ class LambdaBase(Context, Configurable, InjectableProperties):
 
     environment = inject.Environment()
 
-    def __init__(self, application: Any, *args: Any, warm_up: Callable[..., Any] | None = None, **kwargs: Any):
-        super().__init__(application, *args, **kwargs)
+    def __init__(
+        self,
+        application: Callable | Endpoint | EndpointGroup,
+        classes: type | list[type] = [],
+        modules: ModuleType | list[ModuleType] = [],
+        bindings: dict[str, Any] = {},
+        additional_configs: AdditionalConfig | list[AdditionalConfig] = [],
+        class_overrides: dict[type, Any] = {},
+        overrides: dict[str, type] = {},
+        now: datetime.datetime | None = None,
+        utcnow: datetime.datetime | None = None,
+        route_from_request_data: bool = False,
+        request_data_route_key: str = "",
+        warm_up: Callable[..., Any] | None = None,
+    ):
+        # shortcut: repeats Context's arguments because the docs builder only lists named ones; update when they change.
+        super().__init__(
+            application,
+            classes=classes,
+            modules=modules,
+            bindings=bindings,
+            additional_configs=additional_configs,
+            class_overrides=class_overrides,
+            overrides=overrides,
+            now=now,
+            utcnow=utcnow,
+            route_from_request_data=route_from_request_data,
+            request_data_route_key=request_data_route_key,
+        )
         self.warm_up = warm_up
         self.finalize_and_validate_configuration()
         self.injectable_properties(self.di)
