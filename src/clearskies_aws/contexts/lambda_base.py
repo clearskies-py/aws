@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any, Callable
 
 from clearskies.contexts.context import Context
@@ -19,7 +18,7 @@ class LambdaBase(Context):
     called through the dependency injection container, so it can request dependencies by name or type, and
     anything it builds stays cached for later requests.
 
-    The warm-up only runs inside Lambda (when `AWS_LAMBDA_FUNCTION_NAME` is set), so tests and local runs
+    The warm-up only runs inside Lambda (when the `environment` has `AWS_LAMBDA_FUNCTION_NAME`), so tests and local runs
     skip it.  A failed warm-up is logged and doesn't stop the Lambda from starting: the first request simply
     does the work instead.  A warm-up that hangs does delay start-up, so give your clients a timeout.  Keep
     network calls out of constructors: if a dependency fails while it is being built, the retry can't build it.
@@ -44,7 +43,7 @@ class LambdaBase(Context):
 
     def __init__(self, application: Any, *args: Any, warm_up: Callable[..., Any] | None = None, **kwargs: Any):
         super().__init__(application, *args, **kwargs)
-        if warm_up and "AWS_LAMBDA_FUNCTION_NAME" in os.environ:
+        if warm_up and self.di.build("environment", cache=True).get("AWS_LAMBDA_FUNCTION_NAME", silent=True):
             try:
                 self.di.call_function(warm_up)
             except Exception:
