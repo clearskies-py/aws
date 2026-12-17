@@ -326,6 +326,7 @@ dev = [
     { name = "ty" },
     { name = "types-boto3", extra = ["boto3", "essential", "secretsmanager", "ses", "ssm", "stepfunctions"] },
     { name = "types-requests" },
+    { name = "websocket-client" },
 ]
 doc = [
     { name = "clear-skies-doc-builder" },
@@ -357,6 +358,7 @@ dev = [
     { name = "ty", specifier = ">=0.0.1" },
     { name = "types-boto3", extras = ["boto3", "essential", "secretsmanager", "ses", "ssm", "stepfunctions"], specifier = ">=1.40.40" },
     { name = "types-requests", specifier = ">=2.32.4" },
+    { name = "websocket-client", specifier = ">=1.9.2" },
 ]
 doc = [{ name = "clear-skies-doc-builder", specifier = ">=2.0.7" }]
 docs = [{ name = "clear-skies-doc-builder" }]
@@ -1557,4 +1559,13 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/9e/6c/e31a792707522130d4952a6a02c685514a31aee339bb88537badb39b021b/virtualenv-21.16.0.tar.gz", hash = "sha256:7a8d8b57159e6db1079a22a0e18fde320ff542a007dabe14737eb9e3d3d232fc", size = 3057716, upload-time = "2026-12-05T04:35:36.407Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/54/9e/8fdc6e0fcd22b79a51f527651db33235c377fb0e56f7f0c465da57aca472/virtualenv-21.16.0-py3-none-any.whl", hash = "sha256:99bff8fa0105f9a18ce53d2e5e64c9c5a9014c085df3789634f794e347677623", size = 3010829, upload-time = "2026-12-05T04:35:34.37Z" },
+]
+
+[[package]]
+name = "websocket-client"
+version = "1.9.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d8/cb/a5abcc2891249f393827c650c6296660ce40374ac22d99ab9aea41f9d2a2/websocket_client-1.9.2.tar.gz", hash = "sha256:0fcb57545848be86992e128218fd96dd87a6769ffdb1a968dff79632b85604d0", size = 84110, upload-time = "2026-08-31T14:08:40.964Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d5/d2/cc4dc1271e464942db7ee278baae2daa99ee77cb2af744025c04da585a3e/websocket_client-1.9.2-py3-none-any.whl", hash = "sha256:e1a673830a9c7bfa47b1cd3d5e4178f4c9651d80a4eab02c9c23a1c3ec6250ce", size = 95786, upload-time = "2026-08-31T14:08:39.899Z" },
 ]
