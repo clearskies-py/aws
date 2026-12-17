@@ -176,7 +176,7 @@ class StepFunction(ActionAws[SFNClient]):
 
         # Get client and start execution
         try:
-            boto3_client = self.client()
+            boto3_client = self.boto3_client()
             response = boto3_client.start_execution(
                 stateMachineArn=arn,
                 input=self.get_message_body(model),
