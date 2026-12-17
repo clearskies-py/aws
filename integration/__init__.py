@@ -1,10 +1,10 @@
 import clearskies
 import pytest
 
-# shortcut: remove once the actions work as column actions (and the xfail turns into an unexpected pass).
+# shortcut: remove once clearskies-py/clearskies#140 is released and clear-skies is bumped here.
 actions_bug = pytest.mark.xfail(
     strict=True,
     raises=clearskies.exceptions.MissingDependency,
     reason="clearskies calls column actions through di.call_function, which tries to inject `self` for an Action "
-    "instance, and nothing injects the action's own properties (di, client)",
+    "instance (fixed in clearskies-py/clearskies#140)",
 )

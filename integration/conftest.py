@@ -50,6 +50,8 @@ def run():
     """Run a function inside a clearskies context and return its response data."""
 
     def run(to_call, classes=(), **kwargs):
+        # The tests share model names, and MemoryBackend tables live as long as the process.
+        clearskies.backends.MemoryBackend.clear_table_cache()
         context = clearskies.contexts.Context(clearskies.endpoints.Callable(to_call), classes=list(classes), **kwargs)
         status, response, _ = context()
         assert status == 200, response
