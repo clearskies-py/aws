@@ -47,8 +47,9 @@ def bastion(unique):
 
 @pytest.mark.xfail(
     strict=True,
-    raises=TimeoutError,
-    reason="the emulator starts the port forwarding session, but never opens the data channel the plugin waits for",
+    raises=(TimeoutError, RuntimeError),
+    reason="the emulator starts the port forwarding session, but never opens the data channel: the plugin then "
+    "waits (TimeoutError) or exits (RuntimeError)",
 )
 def test_tunnel_through_a_bastion_found_by_name(bastion, run):
     def tunnel(forwarder: Ssm):
