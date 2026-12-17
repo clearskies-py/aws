@@ -14,13 +14,17 @@ from types_boto3_ses import SESClient
 from clearskies_aws import clients, configs
 from clearskies_aws.actions import action_aws
 
+# A recipient is an email address or the name of a model column that holds one (see `resolve_destination`).
+EMAIL_OR_COLUMN_NAME = r"(^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$)|(^[a-zA-Z_][a-zA-Z0-9_]*$)"
+
 
 class SES(action_aws.ActionAws[SESClient]):
     """
     Send emails via Amazon SES as a model action.
 
-    Provides a clearskies action for sending emails through Amazon SES. This action can be triggered
-    by model events (like`on_change`, `on_create`, etc.) and supports both static and templated content
+    Provides a clearskies action for sending emails through Amazon SES. This action
+    runs as a column action, attached to a column's `on_change_save_finished` (or other `on_change_*`)
+    hook, and supports both static and templated content
     using Jinja2. Inherits all configuration from [`ActionAws`](action_aws.py).
 
     Configure email recipients, subject, and body using either static values or templates. You can also
@@ -32,29 +36,23 @@ class SES(action_aws.ActionAws[SESClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SES
-        from collections import OrderedDict
 
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "email",
-                            on_create=[
-                                SES(
-                                    sender="noreply@example.com",
-                                    to="email",  # uses the email column from the model
-                                    subject="Welcome!",
-                                    message="Thank you for signing up.",
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            email = clearskies.columns.Email(
+                on_change_save_finished=[
+                    SES(
+                        sender="noreply@example.com",
+                        to="email",  # uses the email column from the model
+                        subject="Welcome!",
+                        message="Thank you for signing up.",
+                    )
+                ],
+            )
         ```
 
     Example:
@@ -64,7 +62,6 @@ class SES(action_aws.ActionAws[SESClient]):
         import clearskies
         from clearskies_aws.actions import SES
         import jinja2
-        from collections import OrderedDict
 
         welcome_template = jinja2.Template(\"\"\"
             <h1>Welcome {{model.name}}!</h1>
@@ -72,23 +69,21 @@ class SES(action_aws.ActionAws[SESClient]):
         \"\"\")
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict([
-                    clearskies.column_types.string(
-                        "name",
-                        on_create=[
-                            SES(
-                                sender="noreply@example.com",
-                                to="email",
-                                subject="Welcome {{model.name}}!",
-                                message_template=welcome_template
-                            )
-                        ],
-                    ),
-                ])
+            id = clearskies.columns.Uuid()
+            email = clearskies.columns.Email()
+            name = clearskies.columns.String(
+                on_change_save_finished=[
+                    SES(
+                        sender="noreply@example.com",
+                        to="email",
+                        subject_template="Welcome {{model.name}}!",
+                        message_template=welcome_template
+                    )
+                ],
+            )
         ```
 
     Example:
@@ -97,7 +92,6 @@ class SES(action_aws.ActionAws[SESClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SES
-        from collections import OrderedDict
 
 
         def get_admin_emails(model):
@@ -106,27 +100,20 @@ class SES(action_aws.ActionAws[SESClient]):
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                SES(
-                                    sender="orders@example.com",
-                                    to=get_admin_emails,
-                                    subject="Order Status Changed",
-                                    message_callable=lambda model: (
-                                        f"Order {model.id} status: {model.status}"
-                                    ),
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    SES(
+                        sender="orders@example.com",
+                        to=get_admin_emails,
+                        subject="Order Status Changed",
+                        message_template="Order {{model.id}} status: {{model.status}}",
+                    )
+                ],
+            )
         ```
     """
 
@@ -142,13 +129,13 @@ class SES(action_aws.ActionAws[SESClient]):
     sender = Email(required=True)
 
     """Primary recipients (single email, list of emails, or callable)."""
-    to = EmailOrEmailListOrCallable(required=False)
+    to = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
     """Carbon-copy recipients (single email, list of emails, or callable)."""
-    cc = EmailOrEmailListOrCallable(required=False)
+    cc = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
     """Blind carbon-copy recipients (single email, list of emails, or callable)."""
-    bcc = EmailOrEmailListOrCallable(required=False)
+    bcc = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
     """Static email subject."""
     subject = String(required=False)

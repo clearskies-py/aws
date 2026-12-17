@@ -142,3 +142,12 @@ class SESTest(unittest.TestCase):
         ses(MagicMock())
 
         self.ses_boto_client.send_email.assert_not_called()
+
+    def test_recipient_from_a_column(self):
+        ses = SES(sender="test@example.com", to="email", cc=["boss@example.com", "manager"], subject="s", message="m")
+        model = MagicMock(email="jane@example.com", manager="max@example.com")
+
+        self.assertEqual(["jane@example.com"], ses.resolve_destination("to", model))
+        self.assertEqual(["boss@example.com", "max@example.com"], ses.resolve_destination("cc", model))
+        with self.assertRaises(ValueError):
+            SES(sender="test@example.com", to="not an address", subject="s", message="m")
