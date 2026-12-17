@@ -28,8 +28,22 @@ def users_table():
     dynamodb = boto3.client("dynamodb")
     dynamodb.create_table(
         TableName=TABLE_NAME,
-        AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+        AttributeDefinitions=[
+            {"AttributeName": "id", "AttributeType": "S"},
+            {"AttributeName": "name", "AttributeType": "S"},
+            {"AttributeName": "age", "AttributeType": "N"},
+        ],
         KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}],
+        GlobalSecondaryIndexes=[
+            {
+                "IndexName": "name-age",
+                "KeySchema": [
+                    {"AttributeName": "name", "KeyType": "HASH"},
+                    {"AttributeName": "age", "KeyType": "RANGE"},
+                ],
+                "Projection": {"ProjectionType": "ALL"},
+            }
+        ],
         BillingMode="PAY_PER_REQUEST",
     )
     for _ in range(30):
@@ -56,3 +70,28 @@ def test_backend_crud(users_table, run):
     assert data["age"] == 20
     assert data["listed"] == [data["id"]]
     assert data["exists_after_delete"] is False
+
+
+def test_query_with_index_sorts_and_paginates(users_table, run):
+    name = f"dave-{uuid.uuid4().hex[:8]}"
+
+    def query(users: User):
+        for age in [3, 1, 2]:
+            users.create({"name": name, "age": age})
+        by_age = users.where(f"name={name}").query_with_index("name-age")
+        first_page = by_age.sort_by("age", "asc").limit(2)
+        result = {
+            "desc": [u.age for u in by_age.sort_by("age", "desc")],
+            "first_page": [u.age for u in first_page],
+            "next_page_data": first_page.next_page_data(),
+        }
+        result["second_page"] = [
+            u.age for u in by_age.sort_by("age", "asc").limit(2).pagination(**result["next_page_data"])
+        ]
+        return result
+
+    data = run(query, [User])
+    assert data["desc"] == [3, 2, 1]
+    assert data["first_page"] == [1, 2]
+    assert data["next_page_data"]["next_token"]
+    assert data["second_page"] == [3]

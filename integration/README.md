@@ -25,7 +25,7 @@ On Linux, install the native package instead and run `aws-emulator -t off`
 ## Layout
 
 One file per service. The context tests (`test_sqs.py`, `test_sns.py`, `test_step_functions.py`,
-`test_http.py`, `test_websocket.py`) wire the service to a small Lambda function in the emulator
+`test_http.py`, `test_websocket.py`, `test_lambda_invoke.py`, and the rotation test in `test_secrets.py`) wire the service to a small Lambda function in the emulator
 (`capture_lambda` in `conftest.py`) that forwards every event it gets to a queue. The test then feeds that real
 event to the clearskies context in-process. clearskies itself does not run inside the emulator's Lambda: its
 runtime cannot load the C extensions that clearskies depends on.

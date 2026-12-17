@@ -104,7 +104,11 @@ class CaptureLambda:
             Environment={"Variables": {"CAPTURE_QUEUE_URL": self.queue_url}},
         )["FunctionArn"]
         lambda_client.get_waiter("function_active_v2").wait(FunctionName=name)
-        for principal in ["apigateway.amazonaws.com", "elasticloadbalancing.amazonaws.com"]:
+        for principal in [
+            "apigateway.amazonaws.com",
+            "elasticloadbalancing.amazonaws.com",
+            "secretsmanager.amazonaws.com",
+        ]:
             lambda_client.add_permission(
                 FunctionName=name,
                 StatementId=principal.split(".")[0],

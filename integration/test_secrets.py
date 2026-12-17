@@ -1,9 +1,13 @@
 import json
 import uuid
 
+import boto3
 import clearskies
 
+from clearskies_aws.contexts import LambdaInvoke
+from clearskies_aws.endpoints import SecretsManagerRotation
 from clearskies_aws.secrets import ParameterStore, SecretsManager
+from clearskies_aws.secrets.cache_storage import ParameterStoreCache
 
 
 def test_parameter_store(run):
@@ -46,3 +50,55 @@ def test_secrets_manager(run):
         return {"first": first, "second": second}
 
     assert run(secrets, [SecretsManager]) == {"first": "first", "second": "second"}
+
+
+def test_parameter_store_cache(run):
+    cache = ParameterStoreCache(prefix=f"/integration/{uuid.uuid4()}", allow_cleanup=True)
+
+    def cached(cache: ParameterStoreCache):
+        cache.set("/db/password", "REPLACE_ME")
+        cache.set("api-key", "REPLACE_ME_TOO")
+        result = {"value": cache.get("/db/password"), "missing": cache.get("/nope")}
+        cache.delete("api-key")
+        result["deleted"] = cache.get("api-key")
+        cache.clear()
+        result["cleared"] = cache.get("/db/password")
+        return result
+
+    assert run(cached, [ParameterStore], bindings={"cache": cache}) == {
+        "value": "REPLACE_ME",
+        "missing": None,
+        "deleted": None,
+        "cleared": None,
+    }
+
+
+def test_rotation_with_real_events(capture_lambda):
+    """Secrets Manager rotation -> Lambda -> LambdaInvoke + SecretsManagerRotation, one step at a time."""
+    secretsmanager = boto3.client("secretsmanager")
+    arn = secretsmanager.create_secret(
+        Name=f"integration/{uuid.uuid4()}", SecretString=json.dumps({"username": "alice", "password": "old"})
+    )["ARN"]
+    secretsmanager.rotate_secret(
+        SecretId=arn, RotationLambdaARN=capture_lambda.arn, RotationRules={"AutomaticallyAfterDays": 30}
+    )
+    steps = ["createSecret", "setSecret", "testSecret", "finishSecret"]
+    events = [capture_lambda.next_event(lambda event: event.get("SecretId") == arn) for _ in steps]
+    events.sort(key=lambda event: steps.index(event["Step"]))
+    assert [event["Step"] for event in events] == steps
+
+    seen = []
+    application = LambdaInvoke(
+        SecretsManagerRotation(
+            create_secret=lambda current_secret_data: {**current_secret_data, "password": "new"},
+            set_secret=lambda pending_secret_data: seen.append(("set", pending_secret_data["password"])),
+            test_secret=lambda pending_secret_data: seen.append(("test", pending_secret_data["password"])),
+        )
+    )
+    for event in events:
+        application(event, {})
+
+    assert seen == [("set", "new"), ("test", "new")]
+    current = json.loads(secretsmanager.get_secret_value(SecretId=arn)["SecretString"])
+    assert current == {"username": "alice", "password": "new"}
+    secretsmanager.delete_secret(SecretId=arn, ForceDeleteWithoutRecovery=True)
