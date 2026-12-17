@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs.lambda_step_function import LambdaStepFunction as LambdaStepFunctionInputOutput
 
 
-class LambdaStepFunction(Context):
+class LambdaStepFunction(LambdaBase):
     """
     Execute a Lambda invoked from AWS Step Functions.
 
@@ -100,9 +99,10 @@ class LambdaStepFunction(Context):
         self,
         endpoint,
         environment_keys: list[str] | dict[str, str] | Callable[..., dict[str, Any]] | None = None,
+        warm_up: Callable[..., Any] | None = None,
         **kwargs,
     ):
-        super().__init__(endpoint, **kwargs)
+        super().__init__(endpoint, warm_up=warm_up, **kwargs)
         self._environment_keys = environment_keys
 
     def __call__(  # ty: ignore[incompatible-method-override]

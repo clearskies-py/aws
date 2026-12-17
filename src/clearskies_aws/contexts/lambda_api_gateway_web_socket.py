@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs import (
     LambdaApiGatewayWebSocket as LambdaApiGatewayWebSocketInputOutput,
 )
@@ -12,7 +11,7 @@ if TYPE_CHECKING:
     from awslambdaric.lambda_context import LambdaContext
 
 
-class LambdaApiGatewayWebSocket(Context):
+class LambdaApiGatewayWebSocket(LambdaBase):
     """
     Run a clearskies application behind an API Gateway that is configured for use as a websocket.
 

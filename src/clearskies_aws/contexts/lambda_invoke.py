@@ -2,15 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.input_outputs import LambdaInvoke as LambdaInvokeInputOutput
 
 if TYPE_CHECKING:
     from awslambdaric.lambda_context import LambdaContext
 
 
-class LambdaInvoke(Context):
+class LambdaInvoke(LambdaBase):
     """
     Execute a lambda directly.
 

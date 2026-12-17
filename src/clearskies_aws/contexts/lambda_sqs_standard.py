@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
-from clearskies.contexts.context import Context
-
+from clearskies_aws.contexts.lambda_base import LambdaBase
 from clearskies_aws.exceptions import (
     MaxRetriesExceeded,
     SqsPermanentErrorException,
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class LambdaSqsStandard(Context):
+class LambdaSqsStandard(LambdaBase):
     """
     Process messages from an SQS Standard Queue with Lambda.
 
@@ -167,16 +166,17 @@ class LambdaSqsStandard(Context):
 
     """
 
-    def __init__(self, endpoint, max_retries: int = 5, **kwargs):
+    def __init__(self, endpoint, max_retries: int = 5, warm_up: Callable[..., Any] | None = None, **kwargs):
         """
         Initialize the Lambda SQS Standard context.
 
         Args:
             endpoint: The clearskies endpoint to execute
             max_retries: Maximum number of retries before sending to DLQ (default: 5)
+            warm_up: A function to run once at start-up, inside Lambda only
             **kwargs: Additional arguments passed to parent Context
         """
-        super().__init__(endpoint, **kwargs)
+        super().__init__(endpoint, warm_up=warm_up, **kwargs)
         self.max_retries = max_retries
 
     def __call__(  # ty: ignore[incompatible-method-override]
