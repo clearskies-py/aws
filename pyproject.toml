@@ -72,6 +72,7 @@ dev = [
     "types-boto3[boto3,essential,secretsmanager,ses,ssm,stepfunctions]>=1.40.40",
     "types-requests>=2.32.4",
     "awslambdaric>=3.1.1",
+    "websocket-client>=1.9.2",
 ]
 doc = [
     "clear-skies-doc-builder>=2.0.7",

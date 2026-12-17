@@ -19,14 +19,16 @@ EMULATOR_ACCOUNT_ID = "000000000000"
 
 
 # Forwards every event it receives to a queue, so tests can feed real AWS events to the clearskies contexts.
-# SQS records are reported as failed, so Lambda leaves them on the queue for the test to work with.
+# SQS records are reported as failed, so Lambda leaves them on the queue for the test to work with, and the
+# status code keeps API Gateway, ALB and WebSocket connections happy.
 CAPTURE_HANDLER = """
 import json, os, boto3
 
 def handler(event, context):
     boto3.client("sqs").send_message(QueueUrl=os.environ["CAPTURE_QUEUE_URL"], MessageBody=json.dumps(event))
     records = event.get("Records", []) if isinstance(event, dict) else []
-    return {"batchItemFailures": [{"itemIdentifier": r["messageId"]} for r in records if r.get("eventSource") == "aws:sqs"]}
+    failures = [{"itemIdentifier": r["messageId"]} for r in records if r.get("eventSource") == "aws:sqs"]
+    return {"batchItemFailures": failures} if failures else {"statusCode": 200, "body": "{}"}
 """
 
 
@@ -102,16 +104,24 @@ class CaptureLambda:
             Environment={"Variables": {"CAPTURE_QUEUE_URL": self.queue_url}},
         )["FunctionArn"]
         lambda_client.get_waiter("function_active_v2").wait(FunctionName=name)
+        for principal in ["apigateway.amazonaws.com", "elasticloadbalancing.amazonaws.com"]:
+            lambda_client.add_permission(
+                FunctionName=name,
+                StatementId=principal.split(".")[0],
+                Action="lambda:InvokeFunction",
+                Principal=principal,
+            )
 
-    def next_event(self, timeout: int = 20):
-        """Wait for the next event that the Lambda function received."""
+    def next_event(self, match=lambda event: True, timeout: int = 20):
+        """Wait for the next event that the Lambda function received and that `match` accepts."""
         deadline = time.time() + timeout
         while time.time() < deadline:
-            messages = self.sqs.receive_message(QueueUrl=self.queue_url, WaitTimeSeconds=2).get("Messages", [])
-            if messages:
-                self.sqs.delete_message(QueueUrl=self.queue_url, ReceiptHandle=messages[0]["ReceiptHandle"])
-                return json.loads(messages[0]["Body"])
-        raise TimeoutError(f"The Lambda function {self.name} received no event within {timeout} seconds")
+            for message in self.sqs.receive_message(QueueUrl=self.queue_url, WaitTimeSeconds=2).get("Messages", []):
+                self.sqs.delete_message(QueueUrl=self.queue_url, ReceiptHandle=message["ReceiptHandle"])
+                event = json.loads(message["Body"])
+                if match(event):
+                    return event
+        raise TimeoutError(f"The Lambda function {self.name} received no matching event within {timeout} seconds")
 
 
 @pytest.fixture(scope="session")
