@@ -81,6 +81,12 @@ class ActionAws(Generic[ClientType], Action, Configurable, InjectableProperties)
         Note: Service-specific actions will have additional parameters.
         """
 
+    def boto3_client(self) -> ClientType:
+        """Return the boto3 client, after wiring up the client's own injected properties."""
+        # The client is a setting on the instance, so the DI never reaches it on its own.
+        self.di.inject_properties(self.client.__class__)
+        return self.client()
+
     def get_message_body(self, model: Model) -> str:
         """
         Generate the message body for the action.

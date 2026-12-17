@@ -161,7 +161,7 @@ class SNS(ActionAws[SNSClient]):
 
         # Get client and publish
         try:
-            boto3_client = self.client()
+            boto3_client = self.boto3_client()
             boto3_client.publish(
                 TopicArn=topic_arn,
                 Message=self.get_message_body(model),

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from typing import Any, Callable
 
 from botocore.exceptions import ClientError
 from clearskies.configs import Callable as CallableConfig
@@ -199,7 +199,7 @@ class SQS(ActionAws[SQSClient]):
             return
 
         # Build message parameters
-        params = {
+        params: dict[str, Any] = {
             "QueueUrl": queue_url,
             "MessageBody": self.get_message_body(model),
         }
@@ -216,7 +216,7 @@ class SQS(ActionAws[SQSClient]):
 
         # Get client and send message
         try:
-            boto3_client = self.client()
+            boto3_client = self.boto3_client()
             boto3_client.send_message(**params)
         except ClientError as e:
             self.logging.exception("Failed to send SQS message.")

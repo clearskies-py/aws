@@ -243,7 +243,7 @@ class SES(action_aws.ActionAws[SESClient]):
         tos = self.resolve_destination("to", model)
         if not tos:
             return
-        response = self.client().send_email(
+        response = self.boto3_client().send_email(
             Destination={
                 "ToAddresses": tos,
                 "CcAddresses": self.resolve_destination("cc", model),

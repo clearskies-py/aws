@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import clearskies
 from clearskies.di import Di
 
 from clearskies_aws.actions.sqs import SQS
 from clearskies_aws.clients import SqsClient
+from clearskies_aws.clients.base_aws_client import BaseAwsClient
 
 
 class MockSqsClient(SqsClient):
@@ -411,3 +413,13 @@ class SQSTest(unittest.TestCase):
 
         # Clear tracked state
         self.when_model_received = None
+
+    @patch.dict(os.environ, {"AWS_REGION": "us-east-1"})
+    def test_wires_up_the_default_client(self):
+        # As in a fresh process, where nothing has built an AWS client yet.
+        BaseAwsClient.__dict__["boto3"].set_di(None)
+        di = Di()
+        sqs = SQS(queue_url="https://sqs.us-east-1.amazonaws.com/123456789012/my-queue")
+        di.inject_properties(SQS)
+
+        self.assertEqual("sqs", sqs.boto3_client().meta.service_model.service_name)
