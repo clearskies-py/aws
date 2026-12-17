@@ -128,13 +128,13 @@ class SES(action_aws.ActionAws[SESClient]):
     """Sender email address used for outgoing messages."""
     sender = Email(required=True)
 
-    """Primary recipients (single email, list of emails, or callable)."""
+    """Primary recipients (single email, list of emails, callable, or the name of a column that holds an email)."""
     to = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
-    """Carbon-copy recipients (single email, list of emails, or callable)."""
+    """Carbon-copy recipients (single email, list of emails, callable, or the name of a column that holds an email)."""
     cc = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
-    """Blind carbon-copy recipients (single email, list of emails, or callable)."""
+    """Blind carbon-copy recipients (single email, list of emails, callable, or the name of a column that holds an email)."""
     bcc = EmailOrEmailListOrCallable(required=False, regexp=EMAIL_OR_COLUMN_NAME)
 
     """Static email subject."""
@@ -295,7 +295,13 @@ class SES(action_aws.ActionAws[SESClient]):
             if "@" in destination:
                 resolved.append(destination)
                 continue
-            resolved.append(getattr(model, destination))
+            if not hasattr(model, destination):
+                raise ValueError(
+                    f"The '{name}' setting of the SES action names the column '{destination}', but model '{model.__class__.__name__}' has no such column."
+                )
+            # An empty column means there is no one to send to.
+            if value := getattr(model, destination):
+                resolved.append(value)
         return resolved
 
     def resolve_message_as_html(self, model: clearskies.Model, now: datetime.datetime) -> str:
