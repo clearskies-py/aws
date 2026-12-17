@@ -73,7 +73,7 @@ class BaseAwsClient(Configurable, InjectableProperties):
         role_arn='arn:aws:iam::123456789012:role/MyRole',
         external_id='secret123'
     )
-    sns = SnsClient(assume_role_config=assume_role)
+    sns = SnsClient(assume_role=assume_role)
     client = sns()
     client.publish(TopicArn='arn:aws:sns:us-west-2:123:topic', Message='Hello')
     ```
@@ -111,7 +111,7 @@ class BaseAwsClient(Configurable, InjectableProperties):
 
         # With role assumption and no caching
         assume_role = AssumeRole(role_arn="arn:aws:iam::123456789012:role/MyRole")
-        sqs = SqsClient(aws_region="us-west-2", assume_role_config=assume_role, cache=False)
+        sqs = SqsClient(aws_region="us-west-2", assume_role=assume_role, cache=False)
         ```
         """
         self.aws_region = aws_region if aws_region else ""

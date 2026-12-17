@@ -26,30 +26,27 @@ class AssumeRole:
         ```python
         import clearskies
         from clearskies_aws.actions import SQS, AssumeRole
-        from collections import OrderedDict
+        from clearskies_aws.clients import SqsClient
 
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "name",
-                            on_change=[
-                                SQS(
-                                    queue_url="https://queue.url.example.aws.com",
-                                    assume_role=AssumeRole(
-                                        role_arn="arn:aws:123456789012:iam:role/name",
-                                        external_id="12345",
-                                    ),
-                                )
-                            ],
+            id = clearskies.columns.Uuid()
+            name = clearskies.columns.String(
+                on_change_save_finished=[
+                    SQS(
+                        queue_url="https://queue.url.example.aws.com",
+                        client=SqsClient(
+                            assume_role=AssumeRole(
+                                role_arn="arn:aws:123456789012:iam:role/name",
+                                external_id="12345",
+                            ),
                         ),
-                    ]
-                )
+                    )
+                ],
+            )
         ```
 
     Example:
@@ -57,7 +54,7 @@ class AssumeRole:
 
         ```python
         from clearskies_aws.actions import SQS, AssumeRole
-        from collections import OrderedDict
+        from clearskies_aws.clients import SqsClient
         import clearskies
 
         first_assume_role = AssumeRole(
@@ -72,23 +69,18 @@ class AssumeRole:
 
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "name",
-                            on_change=[
-                                SQS(
-                                    queue_url="https://queue.url.example.aws.com",
-                                    assume_role=final_assume_role,
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            name = clearskies.columns.String(
+                on_change_save_finished=[
+                    SQS(
+                        queue_url="https://queue.url.example.aws.com",
+                        client=SqsClient(assume_role=final_assume_role),
+                    )
+                ],
+            )
         ```
     """
 
