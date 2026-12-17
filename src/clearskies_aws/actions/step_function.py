@@ -19,7 +19,8 @@ class StepFunction(ActionAws[SFNClient]):
     Start AWS Step Functions executions as a model action.
 
     Provides a clearskies action for triggering Step Functions state machine executions. This action
-    can be triggered by model events (like `on_change`, `on_create`, etc.) and automatically starts
+    runs as a column action, attached to a column's `on_change_save_finished` (or other `on_change_*`)
+    hook, and automatically starts
     an execution with the model data or a custom input. Inherits all configuration from [`ActionAws`](action_aws.py).
 
     Configure the state machine ARN using a static value, environment variable, or callable. The execution
@@ -32,24 +33,18 @@ class StepFunction(ActionAws[SFNClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import StepFunction
-        from collections import OrderedDict
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                StepFunction(arn="arn:aws:states:us-west-2:123:stateMachine:ProcessOrder")
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    StepFunction(arn="arn:aws:states:us-west-2:123:stateMachine:ProcessOrder")
+                ],
+            )
         ```
 
     Example:
@@ -58,28 +53,22 @@ class StepFunction(ActionAws[SFNClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import StepFunction
-        from collections import OrderedDict
 
 
         class Job(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string("status"),
-                        clearskies.column_types.string(
-                            "execution_arn",
-                            on_create=[
-                                StepFunction(
-                                    arn_environment_key="JOB_PROCESSOR_ARN",
-                                    column_to_store_execution_arn="execution_arn",
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            execution_arn = clearskies.columns.String()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    StepFunction(
+                        arn_environment_key="JOB_PROCESSOR_ARN",
+                        column_to_store_execution_arn="execution_arn",
+                    )
+                ],
+            )
         ```
 
     Example:
@@ -88,7 +77,6 @@ class StepFunction(ActionAws[SFNClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import StepFunction
-        from collections import OrderedDict
         import json
 
 
@@ -111,23 +99,21 @@ class StepFunction(ActionAws[SFNClient]):
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_create=[
-                                StepFunction(
-                                    arn_callable=get_state_machine_arn,
-                                    message_callable=format_execution_input,
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            order_type = clearskies.columns.String()
+            priority = clearskies.columns.Integer()
+            items = clearskies.columns.Json()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    StepFunction(
+                        arn_callable=get_state_machine_arn,
+                        message_callable=format_execution_input,
+                    )
+                ],
+            )
         ```
     """
 

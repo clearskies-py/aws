@@ -18,8 +18,9 @@ class SNS(ActionAws[SNSClient]):
     """
     Publish messages to Amazon SNS topics as a model action.
 
-    Provides a clearskies action for publishing messages to SNS topics. This action can be triggered
-    by model events (like `on_change`, `on_create`, etc.) and automatically publishes the model data
+    Provides a clearskies action for publishing messages to SNS topics. This action
+    runs as a column action, attached to a column's `on_change_save_finished` (or other `on_change_*`)
+    hook, and automatically publishes the model data
     or a custom message to the configured topic. Inherits all configuration from [`ActionAws`](action_aws.py).
 
     Configure the topic ARN using a static value, environment variable, or callable. The message body
@@ -31,22 +32,16 @@ class SNS(ActionAws[SNSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SNS
-        from collections import OrderedDict
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[SNS(topic="arn:aws:sns:us-west-2:123456789012:order-updates")],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            status = clearskies.columns.String(
+                on_change_save_finished=[SNS(topic="arn:aws:sns:us-west-2:123456789012:order-updates")],
+            )
         ```
 
     Example:
@@ -55,22 +50,16 @@ class SNS(ActionAws[SNSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SNS
-        from collections import OrderedDict
 
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "email",
-                            on_create=[SNS(topic_environment_key="USER_CREATED_TOPIC_ARN")],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            email = clearskies.columns.Email(
+                on_change_save_finished=[SNS(topic_environment_key="USER_CREATED_TOPIC_ARN")],
+            )
         ```
 
     Example:
@@ -79,7 +68,6 @@ class SNS(ActionAws[SNSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SNS
-        from collections import OrderedDict
         import json
 
 
@@ -99,24 +87,21 @@ class SNS(ActionAws[SNSClient]):
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                SNS(
-                                    topic="arn:aws:sns:us-west-2:123:orders",
-                                    message_callable=format_order_message,
-                                    when=only_if_completed,
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            total = clearskies.columns.Float()
+            customer_email = clearskies.columns.Email()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    SNS(
+                        topic="arn:aws:sns:us-west-2:123:orders",
+                        message_callable=format_order_message,
+                        when=only_if_completed,
+                    )
+                ],
+            )
         ```
     """
 

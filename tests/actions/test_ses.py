@@ -142,3 +142,21 @@ class SESTest(unittest.TestCase):
         ses(MagicMock())
 
         self.ses_boto_client.send_email.assert_not_called()
+
+    def test_recipient_from_a_column(self):
+        ses = SES(sender="test@example.com", to="email", cc=["boss@example.com", "manager"], subject="s", message="m")
+        model = MagicMock(email="jane@example.com", manager="max@example.com")
+
+        self.assertEqual(["jane@example.com"], ses.resolve_destination("to", model))
+        self.assertEqual(["boss@example.com", "max@example.com"], ses.resolve_destination("cc", model))
+        with self.assertRaises(ValueError):
+            SES(sender="test@example.com", to="not an address", subject="s", message="m")
+
+    def test_recipient_column_that_is_empty_or_missing(self):
+        class User:
+            email = None
+
+        ses = SES(sender="test@example.com", to="email", subject="s", message="m")
+        self.assertEqual([], ses.resolve_destination("to", User()))
+        with self.assertRaisesRegex(ValueError, "no such column"):
+            SES(sender="test@example.com", to="emial", subject="s", message="m").resolve_destination("to", User())

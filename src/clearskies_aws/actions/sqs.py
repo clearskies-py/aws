@@ -18,8 +18,9 @@ class SQS(ActionAws[SQSClient]):
     """
     Send messages to Amazon SQS queues as a model action.
 
-    Provides a clearskies action for sending messages to SQS queues. This action can be triggered
-    by model events (like `on_change`, `on_create`, etc.) and automatically sends the model data
+    Provides a clearskies action for sending messages to SQS queues. This action
+    runs as a column action, attached to a column's `on_change_save_finished` (or other `on_change_*`)
+    hook, and automatically sends the model data
     or a custom message to the configured queue. Inherits all configuration from [`ActionAws`](action_aws.py).
 
     Configure the queue URL using a static value, environment variable, or callable. The message body
@@ -32,24 +33,18 @@ class SQS(ActionAws[SQSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SQS
-        from collections import OrderedDict
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                SQS(queue_url="https://sqs.us-west-2.amazonaws.com/123/order-queue")
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    SQS(queue_url="https://sqs.us-west-2.amazonaws.com/123/order-queue")
+                ],
+            )
         ```
 
     Example:
@@ -58,22 +53,16 @@ class SQS(ActionAws[SQSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SQS
-        from collections import OrderedDict
 
 
         class User(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "email",
-                            on_create=[SQS(queue_url_environment_key="USER_QUEUE_URL")],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            email = clearskies.columns.Email(
+                on_change_save_finished=[SQS(queue_url_environment_key="USER_QUEUE_URL")],
+            )
         ```
 
     Example:
@@ -82,7 +71,6 @@ class SQS(ActionAws[SQSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SQS
-        from collections import OrderedDict
 
 
         def get_message_group_id(model):
@@ -90,23 +78,19 @@ class SQS(ActionAws[SQSClient]):
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                SQS(
-                                    queue_url="https://sqs.us-west-2.amazonaws.com/123/orders.fifo",
-                                    message_group_id=get_message_group_id,
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            customer_id = clearskies.columns.String()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    SQS(
+                        queue_url="https://sqs.us-west-2.amazonaws.com/123/orders.fifo",
+                        message_group_id=get_message_group_id,
+                    )
+                ],
+            )
         ```
 
     Example:
@@ -115,7 +99,6 @@ class SQS(ActionAws[SQSClient]):
         ```python
         import clearskies
         from clearskies_aws.actions import SQS
-        from collections import OrderedDict
         import json
 
 
@@ -134,24 +117,20 @@ class SQS(ActionAws[SQSClient]):
 
 
         class Order(clearskies.Model):
-            def __init__(self, memory_backend, columns):
-                super().__init__(memory_backend, columns)
+            id_column_name = "id"
+            backend = clearskies.backends.MemoryBackend()
 
-            def columns_configuration(self):
-                return OrderedDict(
-                    [
-                        clearskies.column_types.string(
-                            "status",
-                            on_change=[
-                                SQS(
-                                    queue_url="https://sqs.us-west-2.amazonaws.com/123/confirmations",
-                                    message_callable=format_message,
-                                    when=only_if_paid,
-                                )
-                            ],
-                        ),
-                    ]
-                )
+            id = clearskies.columns.Uuid()
+            customer_email = clearskies.columns.Email()
+            status = clearskies.columns.String(
+                on_change_save_finished=[
+                    SQS(
+                        queue_url="https://sqs.us-west-2.amazonaws.com/123/confirmations",
+                        message_callable=format_message,
+                        when=only_if_paid,
+                    )
+                ],
+            )
         ```
     """
 
